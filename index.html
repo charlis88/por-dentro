@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Por dentro</title>
+<meta name="claude:search" content="Aplicación de anatomía con cámara. Reconoce el cuerpo de una persona y le superpone huesos, órganos, músculos y vasos en 3D que siguen sus movimientos, como unos rayos X. Al tocar una estructura se lee su función en versión fácil o de medicina. También funciona con una foto o con un cuerpo 3D giratorio. Fondo oscuro.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..110,400..800&display=swap">
+<style>
+:root{color-scheme:dark;--tinta:#f7f1ec;--suave:#c9bdb6;--sangre:#ff5b49;--panel:rgba(24,17,18,.86);--pie:env(safe-area-inset-bottom,0px);--top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0b0809;color:var(--tinta);font:16px/1.45 Archivo,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+#lienzo{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="lienzo" aria-label="Vista del cuerpo"></canvas>
+<style>
+#capa{position:fixed;inset:0;pointer-events:none}#capa svg{position:absolute;inset:0;width:100%;height:100%}
+#aro{position:absolute;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 0 7px rgba(0,0,0,.35),inset 0 0 40px rgba(0,0,0,.55);overflow:hidden}
+#aro i{position:absolute;left:0;right:0;height:26%;background:linear-gradient(transparent,rgba(190,225,255,.17) 92%,rgba(235,247,255,.75) 98%,transparent);animation:barre 3.4s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes barre{0%{top:-28%}55%,100%{top:102%}}
+.et{position:absolute;left:0;top:0;pointer-events:auto;min-height:36px;max-width:min(36vw,190px);padding:7px 11px;border-radius:9px;background:rgba(250,245,240,.95);color:#1c1213;font-weight:650;font-size:14px;line-height:1.15;text-align:left;box-shadow:0 2px 10px rgba(0,0,0,.4);will-change:transform}
+.et.sel{background:var(--sangre);color:#fff}
+#aviso{position:absolute;left:50%;top:calc(76px + var(--top));transform:translateX(-50%);width:max-content;max-width:86vw;background:var(--panel);padding:10px 16px;border-radius:12px;text-align:center;font-weight:550}
+</style>
+<div id="capa"><div id="aro" hidden><i></i></div><svg id="lineas" aria-hidden="true"></svg><div id="etiquetas"></div><div id="aviso" role="status" hidden></div></div>
+<style>
+.barra{position:fixed;display:flex;gap:8px;z-index:3}
+#arriba{top:calc(12px + var(--top));left:12px;right:12px;justify-content:space-between;pointer-events:none}#arriba>*{pointer-events:auto}
+.bt{min-width:46px;height:46px;border-radius:14px;background:var(--panel);display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 13px;font-weight:600;font-size:15px}.bt svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.bt[aria-pressed=true]{background:var(--tinta);color:#1c1213}
+.gr{display:flex;gap:8px}
+#modos{left:0;right:0;bottom:calc(14px + var(--pie));overflow-x:auto;padding:4px 12px;scrollbar-width:none;gap:7px}#modos::-webkit-scrollbar{display:none}
+#modos button{flex:none;height:48px;padding:0 17px;border-radius:24px;background:var(--panel);font-weight:650}#modos button[aria-pressed=true]{background:var(--sangre);color:#fff}#modos button:first-child{margin-left:auto}#modos button:last-child{margin-right:auto}
+</style>
+<div id="arriba" class="barra" hidden><button class="bt" id="volver" aria-label="Volver al inicio"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<div class="gr"><button class="bt" id="bpausa" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>Congelar</button><button class="bt" id="bgira" aria-label="Cambiar de cámara"><svg viewBox="0 0 24 24"><path d="M4 9a8 8 0 0114-3l2 2M20 4v4h-4M20 15a8 8 0 01-14 3l-2-2M4 20v-4h4"/></svg></button><button class="bt" id="blupa" aria-pressed="true" aria-label="Ventana de rayos X"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg></button><button class="bt" id="bson" aria-pressed="false" aria-label="Sonido del corazón"><svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.200A4.200 4.200 0 0112 7a4.200 4.200 0 018 2.200C20 15 12 20 12 20z"/></svg></button></div></div>
+<nav id="modos" class="barra" aria-label="Qué ver" hidden></nav>
+<style>
+#ficha{position:fixed;z-index:5;left:0;right:0;bottom:0;max-height:54vh;overflow-y:auto;background:#fbf6f1;color:#1d1415;border-radius:20px 20px 0 0;padding:18px 20px calc(22px + var(--pie));transform:translateY(105%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility .32s;user-select:text;-webkit-user-select:text}
+#ficha.ve{transform:none;visibility:visible}#ficha h2{margin:0;font-size:27px;line-height:1.08;font-weight:780;font-stretch:88%;padding-right:52px;text-wrap:balance}#ficha .la{margin:3px 0 12px;font-style:italic;color:#77605a}
+#ficha p{margin:0 0 12px;font-size:17px}#fd{background:#f6ddd4;border-radius:12px;padding:11px 14px}#fx{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:50%;background:#eaded5;font-size:22px;line-height:1}
+.niv{display:flex;background:#eaded5;border-radius:12px;padding:3px;margin:0 0 14px}.niv button{flex:1;height:42px;border-radius:10px;font-weight:650}.niv button[aria-pressed=true]{background:#1d1415;color:#fff}
+#fm{margin:0}#fm dt{font-weight:750;color:#a32718;margin-top:10px}#fm dd{margin:1px 0 0;font-size:16px}#foir{width:100%;height:50px;border-radius:14px;background:#c9331f;color:#fff;font-weight:700;margin-top:16px}
+@media(min-width:800px){#ficha{left:auto;right:18px;bottom:18px;width:390px;border-radius:20px;max-height:80vh;transform:translateX(110%)}}
+</style>
+<section id="ficha" aria-live="polite"><button id="fx" aria-label="Cerrar">×</button><h2 id="fn"></h2><p class="la" id="fl"></p><div class="niv"><button id="nf" aria-pressed="true">Fácil</button><button id="nm" aria-pressed="false">Medicina</button></div><div id="facil"><p id="ff"></p><p id="fd"></p></div><dl id="fm"></dl><button id="foir">Escuchar</button></section>
+<style>
+#inicio{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;justify-content:flex-end;padding:0 20px calc(18px + var(--pie));background:linear-gradient(rgba(11,8,9,0) 38%,rgba(11,8,9,.88) 66%,#0b0809 84%);pointer-events:none}#inicio>*{pointer-events:auto;width:100%;max-width:460px;margin-inline:auto}
+#inicio h1{font-size:clamp(46px,14vw,68px);line-height:.94;font-weight:800;font-stretch:78%;margin:0 auto 8px}#inicio p{margin:0 auto 16px;color:var(--suave);font-size:17px}
+.gde{height:58px;border-radius:16px;background:var(--sangre);color:#fff;font-weight:740;font-size:18px}.dos{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}.dos button{height:52px;border-radius:16px;background:#33272a;font-weight:640}
+.gde:disabled,.dos button:disabled{opacity:.45}#inicio small{display:block;color:#a3958e;font-size:13px;line-height:1.4;margin-top:12px}#inicio small a{color:inherit}
+#sincam{background:#fbf6f1;color:#1d1415;border-radius:16px;padding:14px 16px;margin-bottom:10px;display:grid;gap:4px}#sincam b{font-size:18px}#itoma{height:52px;border-radius:13px;background:#1d1415;color:#fff;font-weight:700;margin-top:8px}
+#carga{height:5px;border-radius:3px;background:#33272a;overflow:hidden;margin-bottom:12px}#carga i{display:block;height:100%;width:0;background:var(--sangre)}
+</style>
+<main id="inicio"><claude-share style="position:absolute;top:calc(12px + var(--top));right:12px;width:auto"></claude-share><h1>Por dentro</h1><p id="lema">Apunta la cámara a una persona y mira sus huesos, órganos, músculos y la sangre en movimiento.</p><div id="carga"><i></i></div>
+<div id="sincam" role="alert" hidden><b id="sct"></b><span>Puedes tomar una foto ahora mismo y verla con rayos X.</span><button id="itoma">Tomar foto</button></div><button class="gde" id="icam" disabled>Usar la cámara</button><div class="dos"><button id="ifoto" disabled>Subir una foto</button><button id="i3d" disabled>Cuerpo en 3D</button></div><input type="file" id="toma" accept="image/*" capture="environment" hidden><input type="file" id="arch" accept="image/*" hidden>
+<small>Muestra la anatomía de un adulto de referencia, colocada de forma aproximada. Es para aprender, no para diagnosticar. La imagen no sale de tu teléfono. Modelos: BodyParts3D, © DBCLS, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, adaptados.</small></main>
+<script type="module" src="app.js"></script>
+</body></html>
