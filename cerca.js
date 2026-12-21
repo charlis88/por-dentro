@@ -1,5 +1,5 @@
 // De cerca: coloca la mano (21 puntos), la cara, y sigue cualquier otra parte fijada por la persona.
-import {T} from './cuerpo3d.js?v=3';import {Euro} from './postura.js?v=3';
+import {T} from './cuerpo3d.js?v=4';import {Euro} from './postura.js?v=4';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function rigMano(meta){let fil=null,rel=1;const q=new T.Quaternion();
  const largo=(u,sl,sc)=>{const k=sl-sc;return new T.Matrix4().set(sc+k*u.x*u.x,k*u.x*u.y,k*u.x*u.z,0,k*u.x*u.y,sc+k*u.y*u.y,k*u.y*u.z,0,k*u.x*u.z,k*u.y*u.z,sc+k*u.z*u.z,0,0,0,0,1)};

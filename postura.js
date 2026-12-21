@@ -1,5 +1,5 @@
 // Convierte los puntos del cuerpo que ve la cámara en la posición de cada hueso.
-import {T} from './cuerpo3d.js?v=3';
+import {T} from './cuerpo3d.js?v=4';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export class Euro{constructor(min,beta){this.min=min;this.beta=beta;this.x=null;this.dx=0}f(v,dt,esc){if(this.x===null){this.x=v;return v}const a=c=>{const t=1/(6.2832*c);return 1/(1+t/dt)};const d=(v-this.x)/dt/esc;this.dx+=(d-this.dx)*a(1);const c=this.min+this.beta*Math.abs(this.dx);this.x+=(v-this.x)*a(c);return this.x}}
 export function rig(meta){
