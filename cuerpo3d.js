@@ -1,7 +1,6 @@
 // Dibuja la anatomía: carga los modelos, los sombrea y los deforma según la postura.
 import * as T from './lib/three.module.min.js';
 export {T};
-const NS=15;
 const PAL={bone:[[.90,.83,.70],[.66,.50,.34],.55,.5,55],cart:[[.78,.85,.84],[.62,.72,.74],.3,.25,40],tooth:[[.96,.94,.87],[.86,.78,.62],.2,.1,40],
 muscle:[[.56,.15,.12],[.30,.05,.045],.5,1.3,0],sheet:[[.54,.17,.13],[.34,.07,.06],.5,1.2,0],tendon:[[.90,.85,.76],[.76,.68,.58],.35,.7,0],
 artery:[[.78,.05,.04],[.52,.02,.02],.25,.25,70],vein:[[.15,.21,.56],[.09,.12,.36],.25,.25,70],heart:[[.60,.09,.07],[.86,.60,.32],.24,.8,34],
@@ -12,17 +11,18 @@ stomach:[[.86,.53,.45],[.66,.28,.25],.22,.5,38],gall:[[.26,.48,.18],[.16,.30,.10
 spleen:[[.44,.10,.19],[.28,.05,.12],.2,.4,55],kidney:[[.54,.17,.13],[.36,.08,.07],.2,.35,55],adrenal:[[.94,.76,.38],[.78,.52,.2],.35,1,90],
 ureter:[[.92,.82,.62],[.8,.6,.4],.35,.3,50],bladder:[[.88,.64,.54],[.70,.38,.34],.22,.4,45],gut:[[.90,.57,.50],[.70,.30,.28],.2,.6,55],
 colon:[[.80,.49,.40],[.58,.28,.22],.25,.7,50],thymus:[[.90,.66,.54],[.74,.42,.36],.35,1.2,100],tongue:[[.82,.34,.34],[.62,.18,.2],.3,1.2,150],skin:[[.8,.6,.5],[.8,.6,.5],.5,0,40]};
+const ESTILOS=['bone','cart','tooth','muscle','sheet','tendon','artery','vein','heart','lung','liver','brain','cerebellum','nerve','eye','trachea','bronchi','eso','stomach','gall','pancreas','spleen','kidney','adrenal','ureter','bladder','gut','colon','thymus','tongue','skin'];
 const VS=`precision highp float;precision highp int;
-in vec4 aP,aN,aT,aBi,aBw,aId;uniform mat4 uB[${NS}];uniform mat4 projectionMatrix;uniform float uVent,uAuri,uAire,uTime;uniform vec3 uCor;uniform float uVis[${NS}];
+in vec4 aP,aN,aT,aBi,aBw,aId;uniform mat4 uB[NSX];uniform vec4 uCaja;uniform mat4 projectionMatrix;uniform float uVent,uAuri,uAire,uTime;uniform vec3 uCor;uniform float uVis[NSX];
 out vec3 vN,vT,vW;out float vAO,vF,vTd,vSeg;flat out int vSt;flat out int vK;flat out int vSd;out vec3 vR;
-void main(){vec3 r=aP.xyz*1.9-vec3(.5,.1,.5);int st=int(aId.y+.5);vSt=st;vK=int(aId.x+.5);vSd=int(aId.z+.5);vR=r;vec3 n=aN.xyz;
+void main(){vec3 r=aP.xyz*uCaja.w+uCaja.xyz;int st=int(aId.y+.5);vSt=st;vK=int(aId.x+.5);vSd=int(aId.z+.5);vR=r;vec3 n=aN.xyz;
 float ch=0.;for(int i=0;i<4;i++)if(int(aBi[i]+.5)==1)ch+=aBw[i];
 float vis=0.;for(int i=0;i<4;i++)vis+=aBw[i]*uVis[int(aBi[i]+.5)];vSeg=vis;
 bool org=st>=8&&st<=29;
 if(st==8||st==6||st==7){vec3 d=r-uCor;float k=st==8?1.:smoothstep(.085,.05,length(d));float up=smoothstep(-.01,.03,d.y);r-=d*k*(uVent*(1.-up)*.11+uAuri*up*.07);r.x+=k*uVent*(1.-up)*.004;}
 if(st==9||st==16){vec3 c=vec3(sign(r.x)*.03,1.37,-.06);r+=(r-c)*vec3(.03,.045,.05)*uAire*(st==9?1.:.5);}
 else if(!org){float w=ch*smoothstep(1.06,1.2,r.y)*smoothstep(1.46,1.36,r.y);r.z+=w*uAire*.009*smoothstep(-.06,.09,r.z);r.x*=1.+.016*uAire*w;}
-if((st==10||st==18||st==19||st==21||st==22||st==23||st==20)||(st==3&&vK==${'KDIA'}))r.y-=.010*uAire*smoothstep(.98,1.12,r.y);
+if((st==10||st==18||st==19||st==21||st==22||st==23||st==20)||(st==3&&vK==KDIA))r.y-=.010*uAire*smoothstep(.98,1.12,r.y);
 if(st==26||st==27||st==18){float s=st==18?.35:1.;r+=n*.0022*s*sin(r.x*70.+r.y*55.+r.z*40.-uTime*1.7);}
 if(st==6){float fr=mod(uTime*1.15,1.);float a=aP.w*3.27675;float w=exp(-pow((a-fr*2.1)/.09,2.));r+=n*w*.0011;}
 vec4 p=vec4(0);vec3 m=vec3(0);for(int i=0;i<4;i++){mat4 B=uB[int(aBi[i]+.5)];p+=aBw[i]*(B*vec4(r,1));m+=aBw[i]*(mat3(B)*n);}
@@ -118,19 +118,19 @@ function ruido(){const S=64,d=new Uint8Array(S*S*S*4);const f=(per,seed)=>{let s
 
 export async function crear(canvas,progreso){
  const r=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:false});r.outputColorSpace=T.LinearSRGBColorSpace;r.autoClear=false;
- const meta=await(await fetch('data/meta.json')).json();const K=Object.fromEntries(meta.keys.map((k,i)=>[k,i]));
  const cam=new T.OrthographicCamera(0,1,0,-1,-6000,6000);cam.position.z=0;
- const B=Array.from({length:NS},()=>new T.Matrix4());
- const U={uB:{value:B},uVis:{value:new Array(NS).fill(1)},uVent:{value:0},uAuri:{value:0},uAire:{value:0},uTime:{value:0},uCor:{value:new T.Vector3(...meta.heart)},uLens:{value:new T.Vector4(0,0,1e5,0)},uDpr:{value:1},uAlt:{value:1},uMaskOn:{value:0},uMask:{value:null},uVid:{value:new T.Vector4(0,0,1,1)},uMir:{value:0},
+ const Uc={uVent:{value:0},uAuri:{value:0},uAire:{value:0},uTime:{value:0},uLens:{value:new T.Vector4(0,0,1e5,0)},uDpr:{value:1},uAlt:{value:1},uMaskOn:{value:0},uMask:{value:null},uVid:{value:new T.Vector4(0,0,1,1)},uMir:{value:0},
   uNoise:{value:ruido()},uC1:{value:[]},uC2:{value:[]},uS:{value:[]},uEsc:{value:400},uPulso:{value:.7},uTex:{value:null},uHay:{value:0},uRx:{value:0},uAct:{value:1}};
- for(const s of meta.styles){const p=PAL[s];U.uC1.value.push(new T.Vector3(...p[0]));U.uC2.value.push(new T.Vector3(...p[1]));U.uS.value.push(new T.Vector3(p[2],p[3],p[4]))}
- const vs=VS.replace('KDIA',K.diafragma);
- const mat=(m,own)=>new T.RawShaderMaterial({glslVersion:T.GLSL3,vertexShader:vs,fragmentShader:`#define MODO ${m}\n#define KCRA ${K.craneo}\n`+FS,uniforms:{...U,...own},side:T.DoubleSide,...(m===1||m===2?{transparent:true,depthWrite:false,depthTest:m===1,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:m===2?T.OneMinusSrcColorFactor:T.OneFactor,blendEquation:T.AddEquation}:{})});
- const bg=new T.Mesh(new T.PlaneGeometry(2,2),new T.RawShaderMaterial({glslVersion:T.GLSL3,depthTest:false,depthWrite:false,uniforms:U,vertexShader:'in vec3 position;void main(){gl_Position=vec4(position.xy,0,1);}',fragmentShader:BG}));bg.frustumCulled=false;
- const esF=new T.Scene();esF.add(bg);const es=new T.Scene(),esId=new T.Scene();
- const C={};const total={hueso:4.83,organo:5.38,musculo:3.70,arteria:2.69,vena:2.41,piel:.84};let hecho={};
+ for(const s of ESTILOS){const p=PAL[s];Uc.uC1.value.push(new T.Vector3(...p[0]));Uc.uC2.value.push(new T.Vector3(...p[1]));Uc.uS.value.push(new T.Vector3(p[2],p[3],p[4]))}
+ const bg=new T.Mesh(new T.PlaneGeometry(2,2),new T.RawShaderMaterial({glslVersion:T.GLSL3,depthTest:false,depthWrite:false,uniforms:Uc,vertexShader:'in vec3 position;void main(){gl_Position=vec4(position.xy,0,1);}',fragmentShader:BG}));bg.frustumCulled=false;
+ const esF=new T.Scene();esF.add(bg);
+ const total={hueso:4.83,organo:5.38,musculo:3.70,arteria:2.69,vena:2.41};let hecho={};
  const avisa=()=>{const t=Object.keys(hecho).reduce((a,k)=>a+total[k],0);progreso?.(Math.min(1,Object.values(hecho).reduce((a,b)=>a+b,0)/1e6/t))};
- async function capa(n){if(C[n])return C[n];return C[n]=(async()=>{hecho[n]=0;const q=await fetch(`data/${n}.bin`);if(!q.ok)throw Error(n);const rd=q.body.getReader(),ps=[];let len=0;for(;;){const{done,value}=await rd.read();if(done)break;ps.push(value);len+=value.length;hecho[n]=len;avisa()}
+ async function conjunto(dir,NS){const meta=await(await fetch(dir+'/meta.json')).json();const K=Object.fromEntries(meta.keys.map((k,i)=>[k,i]));const B=Array.from({length:NS},()=>new T.Matrix4());
+ const U={...Uc,uB:{value:B},uVis:{value:new Array(NS).fill(1)},uCor:{value:new T.Vector3(...meta.heart)},uCaja:{value:new T.Vector4(...(meta.caja||[-.5,-.1,-.5,1.9]))}};const es=new T.Scene(),esId=new T.Scene(),C={};
+ const vs=VS.replace('KDIA',K.diafragma??-9).replaceAll('NSX',NS);
+ const mat=(m,own)=>new T.RawShaderMaterial({glslVersion:T.GLSL3,vertexShader:vs,fragmentShader:`#define MODO ${m}\n#define KCRA ${K.craneo??-9}\n`+FS,uniforms:{...U,...own},side:T.DoubleSide,...(m===1||m===2?{transparent:true,depthWrite:false,depthTest:m===1,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:m===2?T.OneMinusSrcColorFactor:T.OneFactor,blendEquation:T.AddEquation}:{})});
+ async function capa(n){if(C[n])return C[n];return C[n]=(async()=>{if(dir==='data')hecho[n]=0;const q=await fetch(`${dir}/${n}.bin`);if(!q.ok)throw Error(n);const rd=q.body.getReader(),ps=[];let len=0;for(;;){const{done,value}=await rd.read();if(done)break;ps.push(value);len+=value.length;if(dir==='data'){hecho[n]=len;avisa()}}
   const u8=new Uint8Array(len);let o=0;for(const p of ps){u8.set(p,o);o+=p.length}
   const m=meta.layers[n],nv=m.nv,g=new T.BufferGeometry(),a16=new Uint16Array(u8.buffer,0,nv*16),s16=new Int16Array(u8.buffer,0,nv*16),i8=new Int8Array(u8.buffer,0,nv*32);
   const sep=(A,src,paso,ini)=>{const d=new A(nv*4);for(let i=0;i<nv;i++)for(let k=0;k<4;k++)d[i*4+k]=src[i*paso+ini+k];return d};
@@ -140,4 +140,5 @@ export async function crear(canvas,progreso){
   const mk=(md,esc,ord)=>{const own={uKeep:{value:-1},uBrillo:{value:1}};const h=new T.Mesh(g,mat(md,own));h.frustumCulled=false;h.visible=false;h.renderOrder=ord;h.own=own;esc.add(h);return h};
   const c={anclas:m.anchors,solido:mk(0,es,1),fantasma:mk(1,es,5),rayos:mk(2,es,6),ids:mk(3,esId,1)};c.lista=true;L[n]=c;return c})()}
  const L={};
- return{r,meta,K,cam,B,U,mat,es,esF,esId,capa,L,T}}
+ return{meta,K,B,U,es,esId,capa,L,NS}}
+ return{r,cam,esF,Uc,conjunto}}

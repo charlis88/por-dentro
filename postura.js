@@ -1,7 +1,7 @@
 // Convierte los puntos del cuerpo que ve la cámara en la posición de cada hueso.
-import {T} from './cuerpo3d.js';
+import {T} from './cuerpo3d.js?v=2';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
-class Euro{constructor(min,beta){this.min=min;this.beta=beta;this.x=null;this.dx=0}f(v,dt,esc){if(this.x===null){this.x=v;return v}const a=c=>{const t=1/(6.2832*c);return 1/(1+t/dt)};const d=(v-this.x)/dt/esc;this.dx+=(d-this.dx)*a(1);const c=this.min+this.beta*Math.abs(this.dx);this.x+=(v-this.x)*a(c);return this.x}}
+export class Euro{constructor(min,beta){this.min=min;this.beta=beta;this.x=null;this.dx=0}f(v,dt,esc){if(this.x===null){this.x=v;return v}const a=c=>{const t=1/(6.2832*c);return 1/(1+t/dt)};const d=(v-this.x)/dt/esc;this.dx+=(d-this.dx)*a(1);const c=this.min+this.beta*Math.abs(this.dx);this.x+=(v-this.x)*a(c);return this.x}}
 export function rig(meta){
  const J=Object.fromEntries(Object.entries(meta.joints).map(([k,v])=>[k,V(...v)]));const mid=(a,b)=>a.clone().add(b).multiplyScalar(.5);
  const SM=mid(J.shL,J.shR),HM=mid(J.hiL,J.hiR),TOR=SM.distanceTo(HM),ANCHO=J.shL.distanceTo(J.shR),CAD=J.hiL.distanceTo(J.hiR),EM=mid(J.eaL,J.eaR),OREJ=J.eaL.distanceTo(J.eaR);
