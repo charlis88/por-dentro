@@ -36,9 +36,9 @@ float persona(vec2 p){if(uMaskOn<.5)return 1.;vec2 q=vuv(p);if(q.x<0.||q.y<0.||q
 float lente(vec2 p){return smoothstep(uLens.z,uLens.z-2.5,distance(p,uLens.xy));}`;
 const FS=`${COM}
 in vec3 vN,vT,vW,vR;in float vAO,vF,vTd,vSeg;flat in int vSt;flat in int vK;flat in int vSd;out vec4 o;
-uniform sampler3D uNoise;uniform vec3 uC1[31],uC2[31],uS[31];uniform float uTime,uEsc,uBrillo,uPulso;uniform int uKeep,uModo;
+uniform sampler3D uNoise;uniform vec3 uC1[31],uC2[31],uS[31];uniform float uTime,uEsc,uBrillo,uPulso;uniform int uKeep,uFoco,uSet;uniform float uCorteA,uCorteB;
 void main(){
- if(vSeg<.5)discard;
+ if(vSeg<.5)discard;if(vSt>2&&(vR.y>uCorteA||vR.y<uCorteB))discard;if(uCorteA<.91&&vSt==0&&(vK==KRAD||vK==KCUB))discard;if(uCorteA>.905&&uCorteA<5.&&vR.y>uCorteA)discard;
  bool eq=vK==uKeep;
  #if MODO==0
  if(uKeep>=0&&!eq)discard;
@@ -49,7 +49,7 @@ void main(){
  float per=persona(p);if(per<.12)discard;
  vec3 N=normalize(vN);if(N.z<0.)N=-N;
  #if MODO==3
- o=vec4(float(vK+1)/255.,float(vSd)/255.,0,1);return;
+ o=vec4(float(vK+1)/255.,float(vSd)/255.,float(uSet)/255.,1);return;
  #endif
  #if MODO==1
  float fr=pow(1.-N.z,2.6);vec3 g=vSt==6?vec3(1.,.25,.2):vSt==7?vec3(.35,.5,1.):vSt==30?vec3(.85,.62,.5):vSt<3?vec3(.80,.78,.70):vec3(.95,.55,.48);
@@ -90,14 +90,15 @@ void main(){
  c+=(sp*vec3(1.,.96,.9)+env*fz*(1.-ro))*ao*(s<3?.35:1.);
  if(s==6){float f=mod(uTime*1.15,1.)*2.1;float b=exp(-pow((vF-f)/.10,2.))+exp(-pow((vF-f-2.1)/.10,2.));c+=vec3(1.4,.16,.08)*b*.55*uPulso;}
  if(s==7){float b=.5+.5*sin(vF*38.+uTime*5.);c+=vec3(.05,.12,.55)*b*b*.30*uPulso;}
+ if(uFoco>=0){if(vK==uFoco){float la=.5+.5*sin(uTime*4.);c=c*vec3(1.15,.95,.55)+vec3(1.,.42,.06)*(.16+.9*pow(1.-N.z,1.5))*(.75+.35*la);}else c*=.34;}
  // borde de la ventana: la profundidad se oscurece hacia la piel
  float bo=uLens.z<5e3?smoothstep(uLens.z,uLens.z*.82,distance(p,uLens.xy)):1.;c*=.35+.65*bo;c*=smoothstep(.12,.5,per);
  c=c*(1.+c*.12)/(1.+c*.62);o=vec4(pow(max(c,0.),vec3(1./2.2)),1);}`;
 const BG=`${COM}
-uniform sampler2D uTex;uniform sampler3D uNoise;uniform float uHay,uRx,uTime,uAct;out vec4 o;
+uniform sampler2D uTex;uniform sampler3D uNoise;uniform float uHay,uRx,uTime,uAct,uFondo;out vec4 o;
 void main(){vec2 p=px();
- if(uHay<.5){vec2 c=vec2(uVid.x+uVid.z*.5,uAlt*.42);float d=distance(p,c)/uAlt;vec3 b=mix(vec3(.125,.075,.075),vec3(.028,.022,.026),smoothstep(0.,.62,d));o=vec4(b,1);return;}
- vec2 q=vuv(p);if(q.x<0.||q.y<0.||q.x>1.||q.y>1.){o=vec4(.03,.025,.028,1);return;}
+ vec3 osc;{vec2 c=vec2(uVid.x+uVid.z*.5,uAlt*.42);float d=distance(p,c)/uAlt;vec3 b=mix(vec3(.125,.075,.075),vec3(.028,.022,.026),smoothstep(0.,.62,d));osc=b;if(uHay<.5){o=vec4(b,1);return;}}
+ vec2 q=vuv(p);if(q.x<0.||q.y<0.||q.x>1.||q.y>1.){o=vec4(mix(osc,vec3(.03,.025,.028),uFondo),1);return;}
  vec3 v=texture(uTex,q).rgb;float l=dot(v,vec3(.3,.59,.11));float L=lente(p)*uAct;float m=persona(p);
  float in_=smoothstep(.35,.62,m)*L;
  vec3 n=texture(uNoise,vec3(q*vec2(6.,9.),.2)).rgb;float n2=texture(uNoise,vec3(q*vec2(24.,34.),.6)).r;
@@ -107,7 +108,7 @@ void main(){vec2 p=px();
  float bo=uLens.z<5e3?smoothstep(uLens.z,uLens.z*.78,distance(p,uLens.xy)):1.;dentro*=.4+.6*bo;
  float filo=smoothstep(.18,.42,m)*(1.-smoothstep(.45,.72,m))*L*uMaskOn;
  vec3 fuera=v*mix(1.,.62,uAct*(uLens.z<5e3?1.-L:.55));
- vec3 c=mix(fuera,dentro,in_);c+=filo*mix(vec3(.55,.28,.20),vec3(.25,.5,.65),uRx)*.55;o=vec4(c,1);}`;
+ vec3 c=mix(fuera,dentro,in_);c+=filo*mix(vec3(.55,.28,.20),vec3(.25,.5,.65),uRx)*.55;o=vec4(mix(osc,c,uFondo),1);}`;
 function ruido(){const S=64,d=new Uint8Array(S*S*S*4);const f=(per,seed)=>{let s=seed;const g=new Float32Array(per**3);for(let i=0;i<g.length;i++){s=(s*1664525+1013904223)>>>0;g[i]=s/4294967296}
  return(x,y,z)=>{const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z);let a=x-X,b=y-Y,c=z-Z;a=a*a*(3-2*a);b=b*b*(3-2*b);c=c*c*(3-2*c);const G=(i,j,k)=>g[((X+i)%per)+per*((Y+j)%per)+per*per*((Z+k)%per)];
  const m=(p,q,t)=>p+(q-p)*t;return m(m(m(G(0,0,0),G(1,0,0),a),m(G(0,1,0),G(1,1,0),a),b),m(m(G(0,0,1),G(1,0,1),a),m(G(0,1,1),G(1,1,1),a),b),c)}};
@@ -120,17 +121,17 @@ export async function crear(canvas,progreso){
  const r=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:false});r.outputColorSpace=T.LinearSRGBColorSpace;r.autoClear=false;
  const cam=new T.OrthographicCamera(0,1,0,-1,-6000,6000);cam.position.z=0;
  const Uc={uVent:{value:0},uAuri:{value:0},uAire:{value:0},uTime:{value:0},uLens:{value:new T.Vector4(0,0,1e5,0)},uDpr:{value:1},uAlt:{value:1},uMaskOn:{value:0},uMask:{value:null},uVid:{value:new T.Vector4(0,0,1,1)},uMir:{value:0},
-  uNoise:{value:ruido()},uC1:{value:[]},uC2:{value:[]},uS:{value:[]},uEsc:{value:400},uPulso:{value:.7},uTex:{value:null},uHay:{value:0},uRx:{value:0},uAct:{value:1}};
+  uNoise:{value:ruido()},uC1:{value:[]},uC2:{value:[]},uS:{value:[]},uEsc:{value:400},uPulso:{value:.7},uTex:{value:null},uHay:{value:0},uRx:{value:0},uAct:{value:1},uFondo:{value:1}};
  for(const s of ESTILOS){const p=PAL[s];Uc.uC1.value.push(new T.Vector3(...p[0]));Uc.uC2.value.push(new T.Vector3(...p[1]));Uc.uS.value.push(new T.Vector3(p[2],p[3],p[4]))}
  const bg=new T.Mesh(new T.PlaneGeometry(2,2),new T.RawShaderMaterial({glslVersion:T.GLSL3,depthTest:false,depthWrite:false,uniforms:Uc,vertexShader:'in vec3 position;void main(){gl_Position=vec4(position.xy,0,1);}',fragmentShader:BG}));bg.frustumCulled=false;
  const esF=new T.Scene();esF.add(bg);
  const total={hueso:4.83,organo:5.38,musculo:3.70,arteria:2.69,vena:2.41};let hecho={};
  const avisa=()=>{const t=Object.keys(hecho).reduce((a,k)=>a+total[k],0);progreso?.(Math.min(1,Object.values(hecho).reduce((a,b)=>a+b,0)/1e6/t))};
- async function conjunto(dir,NS){const meta=await(await fetch(dir+'/meta.json')).json();const K=Object.fromEntries(meta.keys.map((k,i)=>[k,i]));const B=Array.from({length:NS},()=>new T.Matrix4());
- const U={...Uc,uB:{value:B},uVis:{value:new Array(NS).fill(1)},uCor:{value:new T.Vector3(...meta.heart)},uCaja:{value:new T.Vector4(...(meta.caja||[-.5,-.1,-.5,1.9]))}};const es=new T.Scene(),esId=new T.Scene(),C={};
+ async function conjunto(dir,NS){const meta=await(await fetch(dir+'/meta.json?v=3')).json();const K=Object.fromEntries(meta.keys.map((k,i)=>[k,i]));const B=Array.from({length:NS},()=>new T.Matrix4());
+ const U={...Uc,uB:{value:B},uVis:{value:new Array(NS).fill(1)},uCor:{value:new T.Vector3(...meta.heart)},uSet:{value:NS===20?0:1},uFoco:{value:-1},uCorteA:{value:10},uCorteB:{value:-10},uCaja:{value:new T.Vector4(...(meta.caja||[-.5,-.1,-.5,1.9]))}};const es=new T.Scene(),esId=new T.Scene(),C={};
  const vs=VS.replace('KDIA',K.diafragma??-9).replaceAll('NSX',NS);
- const mat=(m,own)=>new T.RawShaderMaterial({glslVersion:T.GLSL3,vertexShader:vs,fragmentShader:`#define MODO ${m}\n#define KCRA ${K.craneo??-9}\n`+FS,uniforms:{...U,...own},side:T.DoubleSide,...(m===1||m===2?{transparent:true,depthWrite:false,depthTest:m===1,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:m===2?T.OneMinusSrcColorFactor:T.OneFactor,blendEquation:T.AddEquation}:{})});
- async function capa(n){if(C[n])return C[n];return C[n]=(async()=>{if(dir==='data')hecho[n]=0;const q=await fetch(`${dir}/${n}.bin`);if(!q.ok)throw Error(n);const rd=q.body.getReader(),ps=[];let len=0;for(;;){const{done,value}=await rd.read();if(done)break;ps.push(value);len+=value.length;if(dir==='data'){hecho[n]=len;avisa()}}
+ const mat=(m,own)=>new T.RawShaderMaterial({glslVersion:T.GLSL3,vertexShader:vs,fragmentShader:`#define MODO ${m}\n#define KRAD ${K.radio??-9}\n#define KCUB ${K.cubito??-9}\n#define KCRA ${K.craneo??-9}\n`+FS,uniforms:{...U,...own},side:T.DoubleSide,...(m===1||m===2?{transparent:true,depthWrite:false,depthTest:m===1,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:m===2?T.OneMinusSrcColorFactor:T.OneFactor,blendEquation:T.AddEquation}:{})});
+ async function capa(n){if(C[n])return C[n];return C[n]=(async()=>{if(dir==='data')hecho[n]=0;const q=await fetch(`${dir}/${n}.bin?v=3`);if(!q.ok)throw Error(n);const rd=q.body.getReader(),ps=[];let len=0;for(;;){const{done,value}=await rd.read();if(done)break;ps.push(value);len+=value.length;if(dir==='data'){hecho[n]=len;avisa()}}
   const u8=new Uint8Array(len);let o=0;for(const p of ps){u8.set(p,o);o+=p.length}
   const m=meta.layers[n],nv=m.nv,g=new T.BufferGeometry(),a16=new Uint16Array(u8.buffer,0,nv*16),s16=new Int16Array(u8.buffer,0,nv*16),i8=new Int8Array(u8.buffer,0,nv*32);
   const sep=(A,src,paso,ini)=>{const d=new A(nv*4);for(let i=0;i<nv;i++)for(let k=0;k<4;k++)d[i*4+k]=src[i*paso+ini+k];return d};
@@ -140,5 +141,5 @@ export async function crear(canvas,progreso){
   const mk=(md,esc,ord)=>{const own={uKeep:{value:-1},uBrillo:{value:1}};const h=new T.Mesh(g,mat(md,own));h.frustumCulled=false;h.visible=false;h.renderOrder=ord;h.own=own;esc.add(h);return h};
   const c={anclas:m.anchors,solido:mk(0,es,1),fantasma:mk(1,es,5),rayos:mk(2,es,6),ids:mk(3,esId,1)};c.lista=true;L[n]=c;return c})()}
  const L={};
- return{meta,K,B,U,es,esId,capa,L,NS}}
+ return{meta,K,B,U,es,esId,capa,L,NS,Bv:B.map(()=>new T.Matrix4())}}
  return{r,cam,esF,Uc,conjunto}}
