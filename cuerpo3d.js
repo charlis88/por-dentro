@@ -155,11 +155,11 @@ export async function crear(canvas,progreso){
  const esF=new T.Scene();esF.add(bg);
  const total={hueso:4.83,organo:5.38,musculo:3.70,arteria:2.69,vena:2.41};let hecho={};
  const avisa=()=>{const t=Object.keys(hecho).reduce((a,k)=>a+total[k],0);progreso?.(Math.min(1,Object.values(hecho).reduce((a,b)=>a+b,0)/1e6/t))};
- async function conjunto(dir,NS){const meta=await(await fetch(dir+'/meta.json?v=4')).json();const K=Object.fromEntries(meta.keys.map((k,i)=>[k,i]));const B=Array.from({length:NS},()=>new T.Matrix4());
+ async function conjunto(dir,NS){const meta=await(await fetch(dir+'/meta.json?v=5')).json();const K=Object.fromEntries(meta.keys.map((k,i)=>[k,i]));const B=Array.from({length:NS},()=>new T.Matrix4());
  const U={...Uc,uB:{value:B},uVis:{value:new Array(NS).fill(1)},uCor:{value:new T.Vector3(...meta.heart)},uSet:{value:NS===20?0:1},uFoco:{value:-1},uCorteA:{value:10},uCorteB:{value:-10},uInv:{value:0},uAnc:{value:new T.Vector2()},...ejes(meta,NS),uCaja:{value:new T.Vector4(...(meta.caja||[-.5,-.1,-.5,1.9]))}};const es=new T.Scene(),esId=new T.Scene(),C={};
  const vs=VS.replace('KDIA',K.diafragma??-9).replaceAll('NSX',NS);
  const mat=(m,own)=>new T.RawShaderMaterial({glslVersion:T.GLSL3,vertexShader:vs,fragmentShader:`#define MODO ${m}\n#define KRAD ${K.radio??-9}\n#define KCUB ${K.cubito??-9}\n#define KCRA ${K.craneo??-9}\n`+FS,uniforms:{...U,...own},side:T.DoubleSide,...(m===1||m===2?{transparent:true,depthWrite:false,depthTest:m===1,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:m===2?T.OneMinusSrcColorFactor:T.OneFactor,blendEquation:T.AddEquation}:{})});
- async function capa(n){if(C[n])return C[n];return C[n]=(async()=>{if(dir==='data')hecho[n]=0;const q=await fetch(`${dir}/${n}.bin?v=4`);if(!q.ok)throw Error(n);const rd=q.body.getReader(),ps=[];let len=0;for(;;){const{done,value}=await rd.read();if(done)break;ps.push(value);len+=value.length;if(dir==='data'){hecho[n]=len;avisa()}}
+ async function capa(n){if(C[n])return C[n];return C[n]=(async()=>{if(dir==='data')hecho[n]=0;const q=await fetch(`${dir}/${n}.bin?v=5`);if(!q.ok)throw Error(n);const rd=q.body.getReader(),ps=[];let len=0;for(;;){const{done,value}=await rd.read();if(done)break;ps.push(value);len+=value.length;if(dir==='data'){hecho[n]=len;avisa()}}
   const u8=new Uint8Array(len);let o=0;for(const p of ps){u8.set(p,o);o+=p.length}
   const m=meta.layers[n],nv=m.nv,g=new T.BufferGeometry(),a16=new Uint16Array(u8.buffer,0,nv*16),s16=new Int16Array(u8.buffer,0,nv*16),i8=new Int8Array(u8.buffer,0,nv*32);
   const sep=(A,src,paso,ini)=>{const d=new A(nv*4);for(let i=0;i<nv;i++)for(let k=0;k<4;k++)d[i*4+k]=src[i*paso+ini+k];return d};
