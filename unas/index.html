@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Esmalte probador de uñas</title>
+<meta name="claude:search" content="Probador virtual de uñas para manicuristas. Se abre la cámara del teléfono o se toma una foto de la mano y la app coloca uñas en 3D con el diseño, el color, la forma y el largo escogidos. Incluye 12 diseños, diseños propios desde una foto, ajuste uña por uña y foto final para guardar. Portada roja con uñas brillantes. Virtual nail try-on.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#a30d2a">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500&family=Figtree:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--laca:#a30d2a;--hondo:#7c0720;--tinta:#2a0d14;--papel:#fff;--rosa:#fbe6e2;--linea:#ecd2cd}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}body{margin:0;background:var(--laca);color:var(--tinta);font:500 16px/1.45 Figtree,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+button,.b{font:inherit;border:0;cursor:pointer;color:inherit;background:none;min-height:48px;padding:0 20px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;gap:10px;text-align:center}
+button:focus-visible,.b:focus-within,input:focus-visible{outline:3px solid #ffc9b8;outline-offset:2px}
+[hidden]{display:none!important}h1,h2{font-family:"Bodoni Moda",Didot,serif;font-weight:500;line-height:1.05;margin:0}
+.p{position:fixed;inset:0;display:flex;flex-direction:column}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#inicio{background:var(--laca);color:#fff;overflow:auto;padding:max(16px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom))}
+#inicio .c{width:100%;max-width:460px;margin:auto;display:flex;flex-direction:column;gap:18px}
+#inicio h1{font-size:clamp(38px,11vw,50px)}#inicio p{margin:0;color:#ffdcd6}
+#portada{width:calc(100% + 44px);margin:0 -22px;aspect-ratio:1.18;display:block}
+#inicio .acc{display:grid;gap:10px}#inicio .b,#inicio button{min-height:56px}
+.lleno{background:#fff;color:var(--laca);font-weight:600}.hondo{background:var(--hondo);color:#fff}
+#carga{height:6px;border-radius:3px;background:var(--hondo);overflow:hidden}#carga i{display:block;height:100%;width:0;background:#fff}
+#inicio small{font-size:14px;color:#ffcfc7}claude-share{align-self:flex-end}
+</style>
+<main id="inicio" class="p"><div class="c">
+<claude-share></claude-share>
+<canvas id="portada" width="900" height="762" role="img" aria-label="Cinco uñas con distintos diseños"></canvas>
+<h1>Mira tus uñas antes de hacértelas</h1>
+<p id="estado">Pon la mano frente a la cámara y prueba diseños, colores, formas y largos.</p>
+<div id="carga" hidden><i></i></div>
+<div class="acc"><button id="bCam" class="lleno">Abrir la cámara</button>
+<label class="b hondo" for="fFoto">Usar una foto de la mano</label><input id="fFoto" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px">
+<button id="bEj" class="hondo">Ver con una mano de ejemplo</button></div>
+<small>Las fotos se quedan en este teléfono. No se envían a ningún lado.</small></div></main>
+
+<style>
+#prueba{background:#1b0b0f}
+#vista{flex:1;position:relative;overflow:hidden;min-height:0;touch-action:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#cv.foto{object-fit:contain}#cv.espejo{transform:scaleX(-1)}
+.flota{position:absolute;display:flex;gap:8px;z-index:2}.flota button{background:rgba(27,11,15,.72);color:#fff;min-width:48px;padding:0 16px}
+.arr{left:12px;right:12px;top:max(12px,env(safe-area-inset-top));justify-content:space-between}
+#aviso{position:absolute;left:50%;transform:translateX(-50%);bottom:112px;background:rgba(27,11,15,.82);color:#fff;padding:9px 16px;border-radius:12px;max-width:min(86%,420px);text-align:center;font-size:15px;pointer-events:none}
+.aba{left:0;right:0;bottom:16px;justify-content:center;align-items:center;flex-wrap:wrap;padding:0 12px}
+#disparo{width:76px;height:76px;min-height:76px;padding:0;border-radius:50%;background:#fff;border:5px solid var(--laca);box-shadow:0 0 0 4px #fff}
+.aba .fuerte{background:#fff;color:var(--laca);font-weight:600}
+#ajuste{background:var(--papel);padding:12px 16px 4px;display:grid;gap:4px}#ajuste p{margin:0;font-size:15px}#ajuste label{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:10px;min-height:44px;font-size:15px}
+input[type=range]{accent-color:var(--laca);width:100%;height:32px}
+#ajuste .f{display:flex;gap:8px;flex-wrap:wrap}#ajuste button{background:var(--rosa);min-height:44px;padding:0 14px;font-size:15px}
+#mesa{background:var(--papel);padding:8px 0 max(10px,env(safe-area-inset-bottom))}
+#tabs{display:flex;justify-content:center;padding:0 8px}#tabs button{flex:1;max-width:120px;padding:0 4px;min-height:44px;border-radius:0;font-size:15px;color:#7d5a60;box-shadow:inset 0 -1px var(--linea)}#tabs button[aria-selected=true]{color:var(--laca);font-weight:600;box-shadow:inset 0 -3px var(--laca)}
+#fila{display:flex;gap:8px;overflow-x:auto;height:138px;align-items:center;padding:8px 14px;scrollbar-width:none}#fila::-webkit-scrollbar{display:none}#fila>:first-child{margin-left:auto}#fila>:last-child{margin-right:auto}
+#fila button{flex:none}
+.d{width:84px;height:122px;padding:4px 2px 5px;flex-direction:column;gap:2px;border-radius:14px;font-size:13px;line-height:1.12;justify-content:space-between}.d canvas,.d svg{width:64px;height:82px}.d span{min-height:29px;display:flex;align-items:center}
+.d[aria-pressed=true],.t[aria-pressed=true]{background:var(--rosa);box-shadow:inset 0 0 0 2px var(--laca)}
+.t{background:#fdf3f1;padding:0 18px}.col{width:50px;height:50px;min-height:50px;padding:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(42,13,20,.18)}.col[aria-pressed=true]{outline:3px solid var(--laca);outline-offset:3px}
+#fila p{margin:auto;padding:0 12px;text-align:center}
+@media(min-width:760px){#fila{height:142px}}
+</style>
+<section id="prueba" class="p" hidden>
+<div id="vista"><canvas id="cv"></canvas>
+<div class="flota arr"><button id="bSalir">Salir</button><button id="bVoltea">Girar cámara</button><button id="bSin" hidden>Ver sin uñas</button></div>
+<div id="aviso" role="status" hidden></div>
+<div class="flota aba" id="vivo"><button id="disparo" aria-label="Tomar foto"></button></div>
+<div class="flota aba" id="hecha" hidden><button id="bOtra">Otra foto</button><button id="bAjusta">Ajustar</button><button id="bGuarda" class="fuerte">Guardar foto</button></div></div>
+<div id="ajuste" hidden><p id="txA">Toca una uña y arrástrala para moverla.</p>
+<label for="rT">Tamaño<input id="rT" type="range" min="60" max="160" value="100"></label><label for="rG">Giro<input id="rG" type="range" min="-45" max="45" value="0"></label>
+<div class="f"><button id="bMas">Agregar uña</button><button id="bQuita">Quitar esta uña</button><button id="bListo">Listo</button></div></div>
+<div id="mesa"><div id="tabs" role="tablist"></div><div id="fila"></div></div>
+</section>
+
+<style>
+#recorte,#salida{background:rgba(27,11,15,.94);color:#fff;z-index:5;align-items:center;justify-content:center;gap:14px;padding:18px;overflow:auto}
+#recorte h2,#salida h2{font-size:32px;text-align:center}#recorte p,#salida p{margin:0;max-width:34em;text-align:center;color:#f5dcd8}
+#rc{touch-action:none;width:min(82vw,340px);max-height:56vh;border-radius:16px;background:#3a1a21;object-fit:contain}#recorte label{width:min(82vw,340px);display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
+.f2{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}#salida img{max-width:100%;max-height:62vh;border-radius:12px}
+</style>
+<input id="fDis" type="file" accept="image/*" hidden aria-label="Foto de tu diseño">
+<section id="recorte" class="p" hidden><h2>Tu diseño</h2><p>Mueve la foto hasta que el diseño llene la uña.</p><canvas id="rc" width="600" height="820"></canvas><label for="rZ">Zoom<input id="rZ" type="range" min="100" max="600" value="100"></label><div class="f2"><button id="rNo" class="hondo">Cancelar</button><button id="rSi" class="lleno">Guardar diseño</button></div></section>
+<section id="salida" class="p" hidden><h2>Lista para enviar</h2><img id="sImg" alt="Foto de la mano con las uñas puestas"><p>Mantén el dedo sobre la foto para guardarla o compartirla.</p><button id="sNo" class="lleno">Volver</button></section>
+<script type="module" src="./app.js"></script></body></html>

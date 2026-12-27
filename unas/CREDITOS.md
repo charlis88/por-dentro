@@ -1,0 +1,3 @@
+- Detección de manos: MediaPipe Hand Landmarker (Google, Apache 2.0)
+- Gráficos 3D: three.js (MIT). Red neuronal: TensorFlow.js (Apache 2.0)
+- Red de uñas (lib/una.js): entrenada para esta app con nails-segmentation-dataset de vpapenko (CC0). La foto de ejemplo sale del mismo conjunto.
