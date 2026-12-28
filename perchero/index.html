@@ -46,7 +46,10 @@ h1{font-size:21px;line-height:1.15;margin:0;font-weight:700}
   <div class="r" id="tl"><label class="l" for="tilt">Inclinar</label><input id="tilt" type="range" min="-60" max="60" value="0"></div>
   <button class="b on" id="go">Ponerla en el maniquí</button>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>
+addEventListener('error',e=>{const l=document.getElementById('load');if(!window.READY&&e.message)l.textContent=/webgl/i.test(e.message)?'Este navegador no tiene gráficos 3D (WebGL).':'No se pudo cargar: '+e.message});
+</script>
+<script src="three.min.js"></script>
 <script src="cloth.js"></script>
 <script>
 {
