@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ropero con modelo</title>
+<meta name="claude:search" content="Prueba de tienda de ropa en 3D para mujer: un ropero con ocho prendas colgadas (blusa, franela, top, jeans, pantalón, falda, vestido y chaqueta) que se pasan con el dedo y se mueven al inclinar el teléfono. Se eligen prendas y se envían a una modelo en 3D que se puede girar para ver cómo combinan. Probador virtual, armar conjuntos.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* pared cálida de boutique; un solo ambiente en los dos temas */
+:root{color-scheme:light;--ink:#2a1d18;--mute:#674f44;--wall:#e2cdbf;--act:#1f3a5f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--wall);color:var(--ink);font:16px/1.35 Figtree,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#load{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:30px;font-weight:600;color:var(--mute);transition:opacity .5s;pointer-events:none}
+#top{position:fixed;left:16px;right:16px;top:12px;display:flex;justify-content:space-between;gap:10px;pointer-events:none}
+#top button{pointer-events:auto;white-space:nowrap}
+.b{border:0;border-radius:99px;min-height:44px;padding:10px 18px;font-weight:600;background:#fff8f3;box-shadow:0 2px 10px rgb(80 40 20/.12)}
+.b.on{background:var(--act);color:#fff}
+.b:disabled{opacity:.45}
+#msg{position:fixed;left:16px;right:16px;top:62px;text-align:center;font-size:15px;font-weight:500;color:var(--mute);transition:opacity .4s;pointer-events:none}
+#panel{position:fixed;left:0;right:0;bottom:0;padding:0 16px max(14px,env(safe-area-inset-bottom));max-width:600px;margin:auto}
+#panel::before{content:'';position:fixed;z-index:-1;left:0;right:0;bottom:0;height:var(--ph,220px);background:linear-gradient(transparent,var(--wall) 26px);pointer-events:none}
+.r{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+h1{font-size:20px;line-height:1.15;margin:0;font-weight:700}
+.pr{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.l{color:var(--mute);font-size:14px}
+#go{width:100%;min-height:50px;font-size:17px}
+#tilt{width:60%;accent-color:var(--act);height:36px}
+.t{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 8px;padding:2px 16px}
+.t button{flex:none;width:66px;height:74px;border:2px solid transparent;border-radius:14px;background:#f3e3d8;padding:4px;position:relative}
+.t img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.t button[aria-pressed=true]{border-color:var(--act);background:#fff8f3}
+.t button[aria-pressed=true]::after{content:'';position:absolute;right:5px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--act)}
+.t button.v{box-shadow:0 0 0 2px var(--ink)}
+[hidden]{display:none!important}
+</style></head><body>
+<canvas id="c" aria-label="Ropero en 3D"></canvas>
+<div id="load">Abriendo el ropero…</div>
+<div id="top"><button class="b" id="back" hidden>Volver al ropero</button><span></span><button class="b" id="mot">Usar el sensor</button></div>
+<div id="msg" role="status"></div>
+<div id="panel">
+  <div class="r"><h1 id="nm">&nbsp;</h1><span class="pr" id="pr"></span></div>
+  <div class="r" id="pick"><span class="l" id="ds"></span><button class="b" id="sel">Elegir</button></div>
+  <div class="t" id="th" role="group" aria-label="Prendas"></div>
+  <div class="r" id="tl"><label class="l" for="tilt">Inclinar</label><input id="tilt" type="range" min="-60" max="60" value="0"></div>
+  <button class="b on" id="go">Enviar a la modelo</button>
+  <div class="l" style="text-align:center;margin-top:6px">Prendas, precios y modelo de muestra</div>
+</div>
+<script>
+addEventListener('error',e=>{const l=document.getElementById('load');if(!window.READY&&e.message)l.textContent=/webgl/i.test(e.message)?'Este navegador no tiene gráficos 3D (WebGL).':'No se pudo cargar: '+e.message});
+</script>
+<script src="three.min.js"></script>
+<script src="tela.js"></script>
+<script>
+{
+THREE.ColorManagement.enabled=true;
+const $=i=>document.getElementById(i),V=THREE.Vector3,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,es=t=>{t=cl(t,0,1);return t*t*(3-2*t)};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const P=[ // puesto: arriba, abajo, entero o encima
+ {id:'blusa',n:'Blusa de satén verde',d:'Escote en V, caída suave',p:42,s:'top',r:.5,sh:.25},
+ {id:'jeans',n:'Jeans rectos',d:'Tiro alto, pierna recta',p:58,s:'bot',r:.92,sh:0},
+ {id:'vestido',n:'Vestido de flores',d:'Midi, cintura marcada',p:68,s:'dress',r:.88,sh:.1},
+ {id:'franela',n:'Franela de rayas',d:'Algodón, cuello redondo',p:24,s:'top',r:.92,sh:0},
+ {id:'falda',n:'Falda negra midi',d:'Corte en A, tiro alto',p:46,s:'bot',r:.85,sh:.05},
+ {id:'chaqueta',n:'Chaqueta de jean',d:'Va encima de todo',p:72,s:'over',r:.92,sh:0},
+ {id:'top',n:'Top acanalado',d:'Sin mangas, ajustado',p:22,s:'top',r:.92,sh:0},
+ {id:'pantalon',n:'Pantalón de lino',d:'Pierna ancha, con pinzas',p:54,s:'bot',r:.93,sh:0}];
+const by=Object.fromEntries(P.map(p=>[p.id,p]));
+const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.LinearToneMapping;R.toneMappingExposure=.9;
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.setPixelRatio(Math.min(devicePixelRatio,2));
+const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(26,1,10,2500);
+{const e=new THREE.Scene(),bx=(c,p,s)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(...s),new THREE.MeshBasicMaterial({color:c,side:2}));m.position.set(...p);e.add(m)};
+ bx(new THREE.Color(.36,.32,.3),[0,0,0],[20,20,20]);bx(new THREE.Color(3.2,3,2.8),[-7,5,6],[.2,7,5]);bx(new THREE.Color(1,1,1.1),[8,3,5],[.2,6,3]);bx(new THREE.Color(.8,.75,.7),[0,9,2],[9,.2,9]);
+ S.environment=new THREE.PMREMGenerator(R).fromScene(e,.03).texture}
+S.background=new THREE.Color('#e6cdbd');
+const key=new THREE.DirectionalLight('#ffeadb',.85);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=5;key.shadow.bias=-.0006;key.shadow.normalBias=.45;S.add(key,key.target);
+{const pts=[[-34,260],[-34,-99]];for(let i=1;i<=12;i++){const a=i/12*Math.PI/2;pts.push([-34+40*(1-Math.cos(a)),-99.2-40*Math.sin(a)])}pts.push([800,-139.3]);
+ const g=new THREE.BufferGeometry(),p=[],ix=[];pts.forEach(([z,y])=>p.push(-1200,y,z,1600,y,z));for(let i=0;i<pts.length-1;i++){const a=i*2;ix.push(a,a+2,a+1,a+1,a+2,a+3)}
+ g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:'#dcc0ae',roughness:.95,envMapIntensity:.75}));m.receiveShadow=true;S.add(m)}
+const PY=17.4,WX=250,met=new THREE.MeshStandardMaterial({color:'#b9a99c',metalness:.9,roughness:.32});
+{const r=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,330,24).rotateZ(Math.PI/2),met);r.position.set(-20,PY,0);r.castShadow=true;S.add(r);
+ for(const x of[-184,144]){const q=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,156,20),met);q.position.set(x,PY-78,0);q.castShadow=true;S.add(q)}}
+
+function hanger(d){const g=new THREE.Group(),bot=d.kind=='bot',W=bot?15.5:17,H=d.hombro,n=54,rs=14,p=[],ix=[];
+  const hy=x=>{if(bot)return 4;for(let i=0;i<H.length-1;i++)if(x<=H[i+1][0]){if(x<H[0][0])return H[0][1]-1+(1-x/H[0][0])*2.2;const t=(x-H[i][0])/(H[i+1][0]-H[i][0]);return lerp(H[i][1],H[i+1][1],t)-1}return-3};
+  for(let i=0;i<=n;i++){const x=lerp(-W,W,i/n),ax=Math.abs(x),en=Math.sqrt(Math.max(.02,1-Math.pow(ax/(W+.3),14))),h=lerp(1.7,1.05,ax/W)*en*(bot?.62:1),z=lerp(.75,.9,ax/W)*en;for(let k=0;k<rs;k++){const a=k/rs*Math.PI*2;p.push(x,hy(ax)+Math.sin(a)*h*.7,Math.cos(a)*z)}
+   if(i<n)for(let k=0;k<rs;k++){const a=i*rs+k,b=i*rs+(k+1)%rs;ix.push(a,b,a+rs,b,b+rs,a+rs)}}
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(p,3));G.setIndex(ix);G.computeVertexNormals();
+  const w=new THREE.Mesh(G,new THREE.MeshStandardMaterial({color:'#8a5330',roughness:.42,side:2})),y0=hy(0);
+  const pt=[new V(0,y0,0),new V(0,10,0),new V(.5,11.4,0),new V(2.6,13,0),new V(3.55,15.6,0),new V(2.5,18.4,0),new V(0,19.4,0),new V(-2.5,18.4,0),new V(-3.4,16.2,0)];
+  const h=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pt),60,.3,8),new THREE.MeshStandardMaterial({color:'#d8d3cd',metalness:1,roughness:.22}));h.rotation.y=1.29;w.castShadow=h.castShadow=true;g.add(w,h);
+  if(bot)for(const s of[-1,1]){const c=new THREE.Mesh(new THREE.BoxGeometry(3.2,5.4,1.7),h.material);c.position.set(s*12.5,1.6,0);c.castShadow=true;g.add(c)}
+  return g}
+
+const tex=(u,q)=>new Promise((ok,no)=>new THREE.TextureLoader().load(u,t=>{t.encoding=THREE.sRGBEncoding;t.anisotropy=8;paso();ok(t)},0,()=>no(Error('falta '+u))));
+let hechos=0;const total=26,paso=()=>{hechos++;$('load').textContent=`Colgando la ropa… ${Math.min(99,Math.round(hechos/total*100))}%`};
+function mat(map,side,it){const m=new THREE.MeshPhysicalMaterial({map,side,roughness:it.r,sheen:it.sh,sheenRoughness:.5,specularIntensity:it.id=='blusa'?.8:.3,envMapIntensity:.95});const u={uCorta:{value:999},uCuello:{value:0}};m.userData.u=u;
+  // uCorta: lo que queda debajo de otra prenda no se dibuja, para que nada atraviese
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader='varying vec3 vO;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position;');
+   s.fragmentShader='varying vec3 vO;uniform float uCorta;uniform float uCuello;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(vO.y>uCorta&&!(uCuello>.5&&abs(vO.x)<8.&&vO.y>-15.&&vO.z>0.))discard;')};return m}
+
+let mujer,cov,mask,mask2,campos={},item={},modo='rop',K=0,cur=0,slide=0,slideT=0,flip=0,flipT=0,yaw=0,yawV=0,roll=0,rollV=0,drag=null,grav=[0,-1,0],tg=[0,-1,0],motion=false,reposo=0,elegidas=new Set();
+class Prenda{
+  constructor(it,D,tf,tb,ti){this.it=it;const d=this.d=D.prendas[it.id],un=s=>Float32Array.from(b64(s,Int16Array),v=>v/100);this.poses=Object.fromEntries(Object.entries(d.poses).map(([k,v])=>[k,un(v)]));
+    const T=this.T=new Tela(d,it.id);T.gap=Float32Array.from(d.gap);T.p.set(this.poses.gancho);this.N=new Float32Array(T.n*3);const [xm,yt,ym]=d.box;
+    const geo=(tri,rest,mir,n)=>{const g=new THREE.BufferGeometry(),uv=new Float32Array(n*2);for(let i=0;i<n;i++){uv[i*2]=((mir?-1:1)*rest[i*2]+xm)/(2*xm);uv[i*2+1]=(rest[i*2+1]-ym)/(yt-ym)}for(const k of['position','normal'])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(tri);return g};
+    this.gF=geo(d.tf,d.rest,false,d.nf);this.gB=geo(d.tb,d.pb,true,d.mb.length);const gI=new THREE.BufferGeometry();gI.setIndex(d.tb);gI.setAttribute('position',this.gB.attributes.position);gI.setAttribute('normal',this.gB.attributes.normal);gI.setAttribute('uv',geo(d.tb,d.pb,false,d.mb.length).attributes.uv);
+    this.G=new THREE.Group();this.in=new THREE.Group();this.in.position.y=-PY;this.G.position.y=PY;this.G.add(this.in);this.G.rotation.order='ZYX';this.ms=[mat(tf,0,it),mat(tb,0,it),mat(ti,1,it),mat(ti,1,it)];
+    [this.gF,this.gB,this.gF,gI].forEach((q,k)=>{const m=new THREE.Mesh(q,this.ms[k]);m.frustumCulled=false;m.receiveShadow=true;if(k<2){m.castShadow=true;this.ms[k].shadowSide=2}this.in.add(m)});
+    this.hg=new THREE.Group();this.hg.position.y=PY;this.hg.rotation.order='ZYX';const h=hanger(d);h.position.y=-PY;this.hg.add(h);S.add(this.G,this.hg);
+    this.u=0;this.uT=0;this.desde=null;this.t=1;this.sync()}
+  sync(){const c=this.d,p=this.T.p,N=this.N;N.fill(0);for(const t of this.T.tris)for(let i=0;i<t.length;i+=3){const a=t[i]*3,b=t[i+1]*3,d=t[i+2]*3,ux=p[b]-p[a],uy=p[b+1]-p[a+1],uz=p[b+2]-p[a+2],vx=p[d]-p[a],vy=p[d+1]-p[a+1],vz=p[d+2]-p[a+2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;N[a]+=x;N[a+1]+=y;N[a+2]+=z;N[b]+=x;N[b+1]+=y;N[b+2]+=z;N[d]+=x;N[d+1]+=y;N[d+2]+=z}
+    for(let i=0;i<N.length;i+=3){const l=Math.hypot(N[i],N[i+1],N[i+2])||1;N[i]/=l;N[i+1]/=l;N[i+2]/=l}
+    this.gF.attributes.position.array.set(p.subarray(0,c.nf*3));this.gF.attributes.normal.array.set(N.subarray(0,c.nf*3));const q=this.gB.attributes.position.array,r=this.gB.attributes.normal.array;for(let i=0;i<c.mb.length;i++){const k=c.mb[i]*3,j=i*3;q[j]=p[k];q[j+1]=p[k+1];q[j+2]=p[k+2];r[j]=N[k];r[j+1]=N[k+1];r[j+2]=N[k+2]}
+    for(const g of[this.gF,this.gB])g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=true}
+  ir(meta,dur){this.desde=this.T.p.slice();this.meta=meta;this.t=0;this.dur=dur;this.T.v.fill(0)}
+}
+const puesta=()=>P.filter(p=>elegidas.has(p.id)),en=s=>puesta().find(p=>p.s==s);
+function base(it){if(it.s=='bot'||it.s=='dress')return'piel';const b=en('bot');return it.s=='over'&&en('dress')?'falda':b?b.id:'piel'}
+function acomodar(){ // manda cada prenda a su lugar: al cuerpo o al gancho
+  P.forEach(it=>{const g=item[it.id],on=modo=='mod'&&elegidas.has(it.id),b=on?base(it):'gancho',k=on?b:'gancho';if(g.clave===k)return;const venia=g.clave;g.clave=k;g.uT=on?1:0;g.ir(g.poses[k],venia=='gancho'||!on?1.25:.5);
+    if(on){g.T.margen=it.s=='over'?1.1:0;g.T.fija=it.s=='bot'?g.d.waist:g.d.pins.filter(i=>Math.abs(g.d.rest[i*2])<17.2);g.T.tope('cuerpo',campos[b])}else{g.T.margen=0;g.T.fija=g.d.pins;g.T.tope('gancho',null)}});reposo=0;cortes(true)}
+function cortes(antes){const listo=id=>elegidas.has(id)&&modo=='mod'&&item[id].t>=.86&&item[id].uT==1,top=en('top'),ov=en('over'),J=ov&&listo(ov.id),A=top&&listo(top.id);
+  P.forEach(it=>{const g=item[it.id],w=listo(it.id);let y=999,c=0;if(w&&J&&(it.s=='top'||it.s=='dress')){y=-50;c=1}if(w&&it.s=='bot'&&(A||J))y=-48;g.ms.forEach(m=>{m.userData.u.uCorta.value=y;m.userData.u.uCuello.value=c})});
+  let q=0;P.forEach(it=>{if(listo(it.id))q|=1<<orden.indexOf(it.id)});if(q!==cortes.q){cortes.q=q;for(let i=0;i<cov.length;i++)cov[i]=mask[i]&q?1:mask2[i]&q?.4:0;mujer.geometry.attributes.cov.needsUpdate=true}}
+let orden=[];
+function elegir(id){const it=by[id];if(elegidas.has(id))elegidas.delete(id);else{if(it.s=='dress')P.forEach(p=>(p.s=='top'||p.s=='bot')&&elegidas.delete(p.id));else if(it.s!='over'){P.forEach(p=>(p.s==it.s||p.s=='dress')&&elegidas.delete(p.id))}elegidas.add(id)}if(modo=='mod')acomodar();ui()}
+$('th').innerHTML=P.map((p,i)=>`<button data-i="${i}" aria-label="${p.n}"><img alt="" src="${p.id}_m.webp"></button>`).join('');
+const bt=[...$('th').children];bt.forEach((b,i)=>b.onclick=()=>{if(modo=='mod')elegir(P[i].id);else ver(i)});
+function ver(i){i=cl(i,0,P.length-1);if(i!=cur){const g=item[P[cur].id];g.ir(g.poses.gancho,.5)}cur=i;slideT=i;flipT=Math.round(flipT/2)*2;ui();const b=bt[i];$('th').scrollTo({left:b.offsetLeft-$('th').clientWidth/2+33,behavior:'smooth'})}
+function ui(){const m=modo=='mod',it=P[cur],q=puesta(),n=q.length;$('nm').textContent=m?(n?'Tu conjunto':'Elige una prenda'):it.n;$('pr').textContent=m?(n?'$'+q.reduce((a,b)=>a+b.p,0):''):'$'+it.p;$('ds').textContent=it.d;const e=elegidas.has(it.id);$('sel').textContent=e?'Quitar':'Elegir';$('sel').classList.toggle('on',!e);
+  $('pick').hidden=m;$('back').hidden=!m;$('go').hidden=m;$('go').disabled=!n;$('go').textContent=n?`Enviar a la modelo (${n})`:'Elige algo para enviar';$('mot').hidden=motion;$('tl').hidden=motion||m;bt.forEach((b,i)=>{b.setAttribute('aria-pressed',elegidas.has(P[i].id));b.classList.toggle('v',!m&&i==cur)})}
+const say=(t,s=5500)=>{$('msg').textContent=t;$('msg').style.opacity=1;clearTimeout(say.t);say.t=setTimeout(()=>$('msg').style.opacity=0,s)};
+$('sel').onclick=()=>elegir(P[cur].id);
+$('go').onclick=()=>{modo='mod';yaw=0;yawV=0;acomodar();ui();say('Arrastra para girarla')};
+$('back').onclick=()=>{modo='rop';acomodar();ui()};
+
+Promise.all([fetch('ropa.json').then(r=>r.json()).then(d=>(paso(),d)),fetch('mujer.bin').then(r=>r.arrayBuffer()),tex('mujer.jpg'),...P.flatMap(p=>['f','b','i'].map(s=>tex(p.id+'_'+s+'.jpg')))]).then(([D,B,tm,...tx])=>{
+  orden=Object.keys(D.prendas);for(const k in D.campos)campos[k]=new Campo(D.campos[k]);
+  {const [nv,nf]=new Uint32Array(B,0,2);let o=8;const a=new Int16Array(B,o,nv*4);o+=nv*8;const n=new Int8Array(B,o,nv*4),u=new Uint8Array(B,o,nv*4);o+=nv*4;const uv=new Uint16Array(B,o,nv*2);o+=nv*4;const g=new THREE.BufferGeometry(),p=new Float32Array(nv*3),q=new Float32Array(nv*3);mask=new Uint8Array(nv);mask2=new Uint8Array(nv);for(let i=0;i<nv;i++){for(let k=0;k<3;k++){p[i*3+k]=a[i*4+k]/200;q[i*3+k]=n[i*4+k]/127}mask[i]=u[i*4+3];mask2[i]=a[i*4+3]&255}
+   cov=new Float32Array(nv);g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(q,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2,true));g.setAttribute('cov',new THREE.BufferAttribute(cov,1));g.setIndex(new THREE.BufferAttribute(new Uint32Array(B,o,nf*3),1));
+   const m=new THREE.MeshPhysicalMaterial({map:tm,roughness:.62,specularIntensity:.45,sheen:.15,sheenColor:new THREE.Color('#ffb59a'),sheenRoughness:.6,envMapIntensity:.95});m.onBeforeCompile=s=>{s.vertexShader='attribute float cov;varying float vC;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvC=cov;transformed-=normalize(normal)*smoothstep(0.,.4,cov)*1.0;');s.fragmentShader='varying float vC;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(vC>.75)discard;')};
+   mujer=new THREE.Mesh(g,m);mujer.castShadow=mujer.receiveShadow=true;mujer.position.x=WX;S.add(mujer)}
+  P.forEach((p,i)=>{const g=item[p.id]=new Prenda(p,D,tx[i*3],tx[i*3+1],tx[i*3+2]);g.clave='gancho';g.T.fija=g.d.pins;g.T.tope('gancho',null)});
+  if(window.innerWidth){size()}ui();$('load').style.opacity=0;say('Pasa la ropa con el dedo. Tócala para girarla',7000);window.READY=1;last=performance.now();if(!window.TEST)requestAnimationFrame(loop)
+}).catch(e=>{console.error(e);$('load').textContent='No se pudo cargar el ropero ('+e.message+'). Vuelve a abrir la página.'});
+
+let last=0,vw=1,vh=1;function size(){vw=innerWidth;vh=innerHeight;R.setSize(vw,vh,false);cam.aspect=vw/vh}
+const ro=new ResizeObserver(size);ro.observe(document.body);
+function tick(dt){
+  if(!motion){const a=modo=='mod'?0:$('tilt').value*Math.PI/180;tg=[Math.sin(a),-Math.cos(a),0]}
+  const f=1-Math.exp(-dt*12);for(let i=0;i<3;i++)grav[i]+=(tg[i]-grav[i])*f;
+  const want=cl(Math.atan2(grav[0],-grav[1]),-1.2,1.2)*(1-K),r0=roll,y0=yaw,s0=slide,f0=flip;rollV+=((want-roll)*46-rollV*3.4)*dt;roll+=rollV*dt;
+  K=cl(K+(modo=='mod'?1:-1)*dt/(calm?.4:1.25),0,1);
+  if(!drag){if(modo=='mod'){yaw+=yawV*dt;yawV*=Math.exp(-dt*2.4)}}slide+=(slideT-slide)*(1-Math.exp(-dt*7));flip+=(flipT-flip)*(1-Math.exp(-dt*5));
+  if(Math.abs(yaw-y0)>2e-4)reposo=0;else reposo+=dt;let cambio=false;
+  P.forEach((it,i)=>{const g=item[it.id],T=g.T;g.sucio=false;
+    if(g.t<1){g.t=Math.min(1,g.t+dt/(calm?.35:g.dur));g.u=lerp(g.u,g.uT,es(g.t));if(g.t==1)g.u=g.uT;const m=es(g.t/.7),a=g.desde,b=g.meta,h=g.dur>1?1+.3*Math.sin(Math.PI*g.t):1;for(let k=0;k<T.p.length;k+=3){T.p[k]=lerp(a[k],b[k],m)*(1+(h-1)*.4);T.p[k+1]=lerp(a[k+1],b[k+1],m);T.p[k+2]=lerp(a[k+2],b[k+2],m)*h}g.sucio=true;if(g.t>=.86&&!g.av){g.av=1;cambio=true}if(g.t==1){g.av=0;T.v.fill(0);cambio=true;reposo=0}return}
+    if(g.u<.5){ // en el ropero: solo la del frente se simula
+      if(i!=cur||modo=='mod'||K>.6)return;const ang=flip*Math.PI,cr=Math.cos(-roll),sr=Math.sin(-roll),x=grav[0]*cr-grav[1]*sr,y=grav[0]*sr+grav[1]*cr,z=grav[2]*.13,l=Math.hypot(x,y,z)||1,c=Math.cos(-ang),s=Math.sin(-ang);T.g=[(x*c+z*s)/l,y/l,(-x*s+z*c)/l];
+      const dr=roll-r0;if(Math.abs(dr)>1e-5){const cc=Math.cos(-dr*.38),ss=Math.sin(-dr*.38);for(let q=0;q<T.n;q++)if(T.w[q]){const j=q*3,w=cl(-T.p[j+1]/50,0,1),X=T.p[j],Y=T.p[j+1]-PY;T.p[j]+=(X*cc-Y*ss-X)*w;T.p[j+1]+=(X*ss+Y*cc-Y)*w}}
+      T.lag((flip-f0)*Math.PI,.38);const dx=(slide-s0)*16;if(Math.abs(dx)>1e-3)for(let q=0;q<T.n;q++)if(T.w[q]){const j=q*3,w=cl(-T.p[j+1]/60,0,1);T.p[j]+=dx*w*Math.cos(ang)}
+      T.paso(1/60,5);g.sucio=true}
+    else if(it.id!='jeans'&&it.id!='pantalon'&&reposo<1.4){T.g=[0,-1,0];T.lag(yaw-y0,it.s=='over'?.03:it.id=='falda'||it.id=='vestido'?.16:.06,-20);T.paso(1/60,3);const q=g.poses[g.clave],v=it.s=='over'||it.id=='pantalon'?.12:.05;for(let k=0;k<T.p.length;k++)T.p[k]+=(q[k]-T.p[k])*v;g.sucio=true}});
+  if(cambio||cortes.pend){cortes();cortes.pend=false}
+}
+function place(){
+  P.forEach((it,i)=>{const g=item[it.id];if(g.sucio!==false){g.sync()}const d=i-slide,ad=Math.abs(d),a=Math.min(ad,1),sg=Math.sign(d),hx=sg*(es(a)*42+Math.max(0,ad-1)*11.5),ry=-sg*es(a)*1.2+flip*Math.PI*(i==cur?1-a:0),u=g.u,cx=hx-Math.sin(roll)*24*(1-a);
+    g.hg.position.set(cx,PY,-a*2);g.hg.rotation.set(0,ry,roll);
+    let r2=yaw;const df=((ry-r2+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;g.G.position.set(lerp(cx,WX,u),PY,lerp(-a*2,0,u)+Math.sin(Math.PI*u)*40);g.G.rotation.set(0,r2+df*(1-u),roll*(1-u));
+    g.G.visible=g.hg.visible=true;if(ad>5.5&&u<.01)g.G.visible=g.hg.visible=false});
+  mujer.rotation.y=yaw;const k=es(K);mujer.visible=k>0||vw>vh*1.1;
+  const ph=$('panel').offsetHeight/vh;if(ph!=place.h){place.h=ph;document.documentElement.style.setProperty('--ph',ph*vh+26+'px')}
+  const free=1-ph-.125,t=Math.tan(13*Math.PI/180),fit=(h,w)=>Math.max(h/(2*t*free),w/(2*t*cam.aspect)),largo=[63,99,115,62,82,63,63,99],l=lerp(largo[Math.floor(cl(slide,0,7))],largo[Math.ceil(cl(slide,0,7))],slide-Math.floor(slide));
+  const alto=Math.max(l+28,98),z=lerp(fit(alto,64),fit(172,74),k),cy=lerp(21-alto/2,-56.5,k),h=2*t*z,off=h*(ph-.125)/2,x=lerp(0,WX,k);
+  cam.position.set(x,cy-off+lerp(4,10,k),z);cam.lookAt(x,cy-off,0);cam.updateProjectionMatrix();
+  key.position.set(x+lerp(-70,-85,k),lerp(80,95,k),150);key.target.position.set(x,-50,0);const s=108,q=key.shadow.camera;q.left=q.bottom=-s;q.right=q.top=s;q.near=1;q.far=520;q.updateProjectionMatrix()}
+let acc=0;function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;acc+=dt;let c=0;while(acc>=1/60&&c++<2){tick(1/60);acc-=1/60}if(c>2)acc=0;place();R.render(S,cam);requestAnimationFrame(loop)}
+window.DBG={tick,run(n){for(let i=0;i<n;i++)tick(1/60)},render(){P.forEach(p=>item[p.id].sucio=true);place();R.render(S,cam)},ver,elegir,set yaw(v){yaw=v;reposo=0},cerca(){cam.position.set(WX,8,120);cam.lookAt(WX,2,0);R.render(S,cam)}};
+
+const cv=$('c');
+cv.onpointerdown=e=>{drag={x:e.clientX,t:performance.now(),m:0,s:slideT};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!drag)return;const n=performance.now(),dx=e.clientX-drag.x,dt=Math.max(8,n-drag.t)/1000;drag.m+=Math.abs(dx);if(modo=='mod'){yaw+=dx*.0105;yawV=lerp(yawV,cl(dx*.0105/dt,-9,9),.4)}else slideT=cl(slideT-dx/Math.min(190,vw*.42),-.35,P.length-.65);drag.x=e.clientX;drag.t=n};
+cv.onpointerup=cv.onpointercancel=e=>{if(!drag)return;const g=drag;drag=null;if(modo=='mod')return;
+  if(g.m<7){const s=e.clientX/vw-.5;if(s>.27)ver(cur+1);else if(s<-.27)ver(cur-1);else flipT++;return}
+  let n=Math.round(slideT);if(n==cur&&Math.abs(slideT-g.s)>.18)n=cur+Math.sign(slideT-g.s);n=cl(n,0,P.length-1);slideT=n;ver(n)};
+addEventListener('keydown',e=>{if(e.target==$('tilt'))return;const d=e.key=='ArrowLeft'?-1:e.key=='ArrowRight'?1:0;if(!d)return;if(modo=='mod')yawV+=d*5;else ver(cur+d)});
+let heard=false;
+function onO(e){if(e.beta==null)return;const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180,x=Math.cos(b)*Math.sin(g),y=-Math.sin(b),z=-Math.cos(b)*Math.cos(g),a=(screen.orientation?.angle||0)*Math.PI/180,X=x*Math.cos(a)-y*Math.sin(a),Y=x*Math.sin(a)+y*Math.cos(a),l=Math.hypot(X,Y),w=cl((l-.12)/.3,0,1);tg=[X/(l||1)*w,Y/(l||1)*w-(1-w),z];if(tg[1]>-.05&&w<1)tg[1]=-.05;if(!heard){heard=true;motion=true;if(window.READY)ui()}}
+async function start(){try{if(window.claude?.use){const p=await Promise.race([claude.use('permissions'),new Promise(r=>setTimeout(()=>r(null),4000))]);if(p)await p.request(['motion'])}}catch(e){}
+  try{if(typeof DeviceOrientationEvent!='undefined'&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
+  addEventListener('deviceorientation',onO);setTimeout(()=>{if(!heard)say('Aquí no llega el sensor. Usa la barra Inclinar')},1800)}
+$('mot').onclick=start;addEventListener('deviceorientation',onO);
+}
+</script></body></html>
