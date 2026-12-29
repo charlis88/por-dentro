@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ropero con modelo</title>
-<meta name="claude:search" content="Prueba de tienda de ropa en 3D para mujer: un ropero con ocho prendas colgadas (blusa, franela, top, jeans, pantalón, falda, vestido y chaqueta) que se pasan con el dedo y se mueven al inclinar el teléfono. Se eligen prendas y se envían a una modelo en 3D que se puede girar para ver cómo combinan. Probador virtual, armar conjuntos.">
+<meta name="claude:search" content="Prueba de tienda de ropa en 3D para mujer: un ropero con ocho prendas colgadas (blusa, franela, top, jeans, pantalón, falda, vestido y chaqueta) que se pasan con el dedo y se mueven al inclinar el teléfono. Se eligen prendas y se envían a una modelo en 3D que se puede girar para ver cómo combinan. Cuatro conjuntos tienen además foto realista de la modelo. Probador virtual, armar conjuntos.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <style>
 /* pared cálida de boutique; un solo ambiente en los dos temas */
@@ -34,19 +34,30 @@ h1{font-size:20px;line-height:1.15;margin:0;font-weight:700}
 .t button[aria-pressed=true]{border-color:var(--act);background:#fff8f3}
 .t button[aria-pressed=true]::after{content:'';position:absolute;right:5px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--act)}
 .t button.v{box-shadow:0 0 0 2px var(--ink)}
+#foto{position:fixed;inset:0;opacity:0;visibility:hidden;transition:opacity .7s,visibility 0s .7s;touch-action:none}
+#foto.on{opacity:1;visibility:visible;transition:opacity .9s}
+#foto div{position:absolute;inset:0;opacity:0;transition:opacity .45s}
+#foto div.on{opacity:1}
+#foto img{position:absolute;left:0;right:0;top:54px;height:calc(100% - 50px - var(--pp,200px));width:auto;max-width:100%;object-fit:contain;margin:auto;pointer-events:none;-webkit-mask:linear-gradient(90deg,transparent,#000 7% 93%,transparent),linear-gradient(transparent,#000 3% 97%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 7% 93%,transparent) intersect,linear-gradient(transparent,#000 3% 97%,transparent)}
+#vs{justify-content:center;gap:4px;background:#fff8f3;border-radius:99px;padding:3px}
+#vs button{flex:1;border:0;background:none;border-radius:99px;min-height:40px;font-weight:600;font-size:15px}
+#vs button[aria-pressed=true]{background:var(--act);color:#fff}
+@media (prefers-reduced-motion:reduce){#foto,#foto.on,#foto div{transition-duration:.15s}}
 [hidden]{display:none!important}
 </style></head><body>
 <canvas id="c" aria-label="Ropero en 3D"></canvas>
+<div id="foto" role="img" aria-label="Foto de la modelo con el conjunto"></div>
 <div id="load">Abriendo el ropero…</div>
-<div id="top"><button class="b" id="back" hidden>Volver al ropero</button><span></span><button class="b" id="mot">Usar el sensor</button></div>
+<div id="top"><button class="b" id="back" hidden>Volver al ropero</button><span></span><button class="b" id="vf" hidden>Ver en 3D</button><button class="b" id="mot">Usar el sensor</button></div>
 <div id="msg" role="status"></div>
 <div id="panel">
   <div class="r"><h1 id="nm">&nbsp;</h1><span class="pr" id="pr"></span></div>
   <div class="r" id="pick"><span class="l" id="ds"></span><button class="b" id="sel">Elegir</button></div>
+  <div class="r" id="vs" role="group" aria-label="Vista" hidden><button>Frente</button><button>Lado</button><button>Espalda</button></div>
   <div class="t" id="th" role="group" aria-label="Prendas"></div>
   <div class="r" id="tl"><label class="l" for="tilt">Inclinar</label><input id="tilt" type="range" min="-60" max="60" value="0"></div>
   <button class="b on" id="go">Enviar a la modelo</button>
-  <div class="l" style="text-align:center;margin-top:6px">Prendas, precios y modelo de muestra</div>
+  <div class="l" id="pie" style="text-align:center;margin-top:6px">Prendas, precios y modelo de muestra</div>
 </div>
 <script>
 addEventListener('error',e=>{const l=document.getElementById('load');if(!window.READY&&e.message)l.textContent=/webgl/i.test(e.message)?'Este navegador no tiene gráficos 3D (WebGL).':'No se pudo cargar: '+e.message});
@@ -67,6 +78,8 @@ const P=[ // puesto: arriba, abajo, entero o encima
  {id:'chaqueta',n:'Chaqueta de jean',d:'Va encima de todo',p:72,s:'over',r:.92,sh:0},
  {id:'top',n:'Top acanalado',d:'Sin mangas, ajustado',p:22,s:'top',r:.92,sh:0},
  {id:'pantalon',n:'Pantalón de lino',d:'Pierna ancha, con pinzas',p:54,s:'bot',r:.93,sh:0}];
+// conjuntos con foto real: archivo y color del fondo de arriba a abajo
+const FOTOS={"blusa+jeans": [["foto_blusa_jeans_f.webp", "#c4c5c5", "#cfd0d0", "#c8c8c7", "#d1d2cf"], ["foto_blusa_jeans_l.webp", "#c2c4c5", "#cccdce", "#c6c6c6", "#cfcfce"], ["foto_blusa_jeans_e.webp", "#bebfc1", "#c9c9cb", "#c2c3c4", "#c9caca"]], "vestido+chaqueta": [["foto_vestido_chaqueta_f.webp", "#cacacc", "#d5d5d7", "#cececf", "#d8d8d7"]], "franela+falda": [["foto_franela_falda_f.webp", "#c2c3c4", "#cececf", "#c7c7c7", "#cfcecd"]], "top+pantalon": [["foto_top_pantalon_f.webp", "#bcbcbc", "#c7c8c9", "#c0c1c1", "#c9cac8"]]};
 const by=Object.fromEntries(P.map(p=>[p.id,p]));
 const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.LinearToneMapping;R.toneMappingExposure=.9;
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -126,16 +139,34 @@ function cortes(antes){const listo=id=>elegidas.has(id)&&modo=='mod'&&item[id].t
   P.forEach(it=>{const g=item[it.id],w=listo(it.id);let y=999,c=0;if(w&&J&&(it.s=='top'||it.s=='dress')){y=-50;c=1}if(w&&it.s=='bot'&&(A||J))y=-48;g.ms.forEach(m=>{m.userData.u.uCorta.value=y;m.userData.u.uCuello.value=c})});
   let q=0;P.forEach(it=>{if(listo(it.id))q|=1<<orden.indexOf(it.id)});if(q!==cortes.q){cortes.q=q;for(let i=0;i<cov.length;i++)cov[i]=mask[i]&q?1:mask2[i]&q?.4:0;mujer.geometry.attributes.cov.needsUpdate=true}}
 let orden=[];
-function elegir(id){const it=by[id];if(elegidas.has(id))elegidas.delete(id);else{if(it.s=='dress')P.forEach(p=>(p.s=='top'||p.s=='bot')&&elegidas.delete(p.id));else if(it.s!='over'){P.forEach(p=>(p.s==it.s||p.s=='dress')&&elegidas.delete(p.id))}elegidas.add(id)}if(modo=='mod')acomodar();ui()}
+function elegir(id){const it=by[id];if(elegidas.has(id))elegidas.delete(id);else{if(it.s=='dress')P.forEach(p=>(p.s=='top'||p.s=='bot')&&elegidas.delete(p.id));else if(it.s!='over'){P.forEach(p=>(p.s==it.s||p.s=='dress')&&elegidas.delete(p.id))}elegidas.add(id)}pre(clave());if(modo=='mod'){en3D=false;acomodar();foto()}ui()}
 $('th').innerHTML=P.map((p,i)=>`<button data-i="${i}" aria-label="${p.n}"><img alt="" src="${p.id}_m.webp"></button>`).join('');
 const bt=[...$('th').children];bt.forEach((b,i)=>b.onclick=()=>{if(modo=='mod')elegir(P[i].id);else ver(i)});
 function ver(i){i=cl(i,0,P.length-1);if(i!=cur){const g=item[P[cur].id];g.ir(g.poses.gancho,.5)}cur=i;slideT=i;flipT=Math.round(flipT/2)*2;ui();const b=bt[i];$('th').scrollTo({left:b.offsetLeft-$('th').clientWidth/2+33,behavior:'smooth'})}
 function ui(){const m=modo=='mod',it=P[cur],q=puesta(),n=q.length;$('nm').textContent=m?(n?'Tu conjunto':'Elige una prenda'):it.n;$('pr').textContent=m?(n?'$'+q.reduce((a,b)=>a+b.p,0):''):'$'+it.p;$('ds').textContent=it.d;const e=elegidas.has(it.id);$('sel').textContent=e?'Quitar':'Elegir';$('sel').classList.toggle('on',!e);
-  $('pick').hidden=m;$('back').hidden=!m;$('go').hidden=m;$('go').disabled=!n;$('go').textContent=n?`Enviar a la modelo (${n})`:'Elige algo para enviar';$('mot').hidden=motion;$('tl').hidden=motion||m;bt.forEach((b,i)=>{b.setAttribute('aria-pressed',elegidas.has(P[i].id));b.classList.toggle('v',!m&&i==cur)})}
+  $('pick').hidden=m;$('back').hidden=!m;$('go').hidden=m;$('go').disabled=!n;$('go').textContent=n?`Enviar a la modelo (${n})`:'Elige algo para enviar';$('mot').hidden=motion||m;$('tl').hidden=motion||m;bt.forEach((b,i)=>{b.setAttribute('aria-pressed',elegidas.has(P[i].id));b.classList.toggle('v',!m&&i==cur)})}
 const say=(t,s=5500)=>{$('msg').textContent=t;$('msg').style.opacity=1;clearTimeout(say.t);say.t=setTimeout(()=>$('msg').style.opacity=0,s)};
 $('sel').onclick=()=>elegir(P[cur].id);
-$('go').onclick=()=>{modo='mod';yaw=0;yawV=0;acomodar();ui();say('Arrastra para girarla')};
-$('back').onclick=()=>{modo='rop';acomodar();ui()};
+$('go').onclick=()=>{modo='mod';enviar()};
+$('back').onclick=()=>{modo='rop';foto();acomodar();ui()};
+// ---- foto real del conjunto ----
+let en3D=false,fk='',vista=0;
+const clave=()=>puesta().map(p=>p.id).join('+'),pre=k=>(FOTOS[k]||[]).forEach(f=>{if(!pre[f[0]]){const i=pre[f[0]]=new Image();i.src=f[0]}});
+function enviar(){modo='mod';en3D=false;yaw=0;yawV=0;acomodar();ui();foto()}
+function foto(){const k=modo=='mod'?clave():'',q=FOTOS[k];clearTimeout(foto.t);pre(k);
+  $('vf').hidden=!q;$('vf').textContent=en3D?'Ver foto':'Ver en 3D';
+  const ver=q&&!en3D;if(k!=fk||!ver){tapa(false)}
+  if(modo!='mod'){fk='';return}
+  if(!ver){if(k!=fk||en3D)say(q||!k?'Arrastra para girarla':'Este conjunto está solo en 3D');fk=k;return}
+  if(k!=fk||!$('foto').classList.contains('on')){const nueva=k!=fk;fk=k;vista=0;$('msg').style.opacity=0;
+    // la ropa llega primero al cuerpo y después aparece la foto
+    const listo=Promise.all(q.map(f=>pre[f[0]].decode())),t0=performance.now();
+    foto.t=setTimeout(()=>listo.then(()=>{if(fk!=k||en3D||modo!='mod')return;$('foto').innerHTML=q.map(f=>`<div style="background:linear-gradient(${f.slice(1).join()})"><img alt="" src="${f[0]}"></div>`).join('');mira(0);$('foto').offsetWidth;tapa(true)}).catch(()=>{en3D=true;$('vf').hidden=true;say('No se pudo cargar la foto. Aquí la ves en 3D')}),nueva&&!calm?1500:60)}}
+function tapa(on){$('foto').classList.toggle('on',on);const q=FOTOS[fk];$('vs').hidden=!(on&&q.length>1);$('pie').textContent=on?'Foto hecha con IA. Prendas y precios de muestra':'Prendas, precios y modelo de muestra';document.documentElement.style.setProperty('--wall',on?q[0][4]:'#e2cdbf');clearTimeout(tapa.t);tapa.on=false;if(on)tapa.t=setTimeout(()=>tapa.on=true,1000)}
+function mira(i){const q=FOTOS[fk];if(!q)return;vista=(i+q.length)%q.length;[...$('foto').children].forEach((d,j)=>d.classList.toggle('on',j==vista));[...$('vs').children].forEach((b,j)=>b.setAttribute('aria-pressed',j==vista))}
+[...$('vs').children].forEach((b,i)=>b.onclick=()=>mira(i));
+$('vf').onclick=()=>{en3D=!en3D;if(en3D){yaw=0;yawV=0}foto()};
+{let x=null;const f=$('foto');f.onpointerdown=e=>{x=e.clientX;f.setPointerCapture(e.pointerId)};f.onpointerup=e=>{if(x===null)return;const d=e.clientX-x;x=null;if(Math.abs(d)>35&&FOTOS[fk]?.length>1)mira(vista+(d<0?1:-1))};f.onpointercancel=()=>x=null}
 
 Promise.all([fetch('ropa.json').then(r=>r.json()).then(d=>(paso(),d)),fetch('mujer.bin').then(r=>r.arrayBuffer()),tex('mujer.jpg'),...P.flatMap(p=>['f','b','i'].map(s=>tex(p.id+'_'+s+'.jpg')))]).then(([D,B,tm,...tx])=>{
   orden=Object.keys(D.prendas);for(const k in D.campos)campos[k]=new Campo(D.campos[k]);
@@ -144,7 +175,9 @@ Promise.all([fetch('ropa.json').then(r=>r.json()).then(d=>(paso(),d)),fetch('muj
    const m=new THREE.MeshPhysicalMaterial({map:tm,roughness:.62,specularIntensity:.45,sheen:.15,sheenColor:new THREE.Color('#ffb59a'),sheenRoughness:.6,envMapIntensity:.95});m.onBeforeCompile=s=>{s.vertexShader='attribute float cov;varying float vC;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvC=cov;transformed-=normalize(normal)*smoothstep(0.,.4,cov)*1.0;');s.fragmentShader='varying float vC;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(vC>.75)discard;')};
    mujer=new THREE.Mesh(g,m);mujer.castShadow=mujer.receiveShadow=true;mujer.position.x=WX;S.add(mujer)}
   P.forEach((p,i)=>{const g=item[p.id]=new Prenda(p,D,tx[i*3],tx[i*3+1],tx[i*3+2]);g.clave='gancho';g.T.fija=g.d.pins;g.T.tope('gancho',null)});
-  if(window.innerWidth){size()}ui();$('load').style.opacity=0;say('Pasa la ropa con el dedo. Tócala para girarla',7000);window.READY=1;last=performance.now();if(!window.TEST)requestAnimationFrame(loop)
+  if(window.innerWidth){size()}ui();$('load').style.opacity=0;say('Pasa la ropa con el dedo. Tócala para girarla',7000);window.READY=1;
+  {const ids=decodeURIComponent(location.hash.slice(1)).split('+').filter(i=>by[i]);if(ids.length){ids.forEach(elegir);setTimeout(enviar,window.TEST?0:900)}} // enlace directo a un conjunto: #blusa+jeans
+  last=performance.now();if(!window.TEST)requestAnimationFrame(loop)
 }).catch(e=>{console.error(e);$('load').textContent='No se pudo cargar el ropero ('+e.message+'). Vuelve a abrir la página.'});
 
 let last=0,vw=1,vh=1;function size(){vw=innerWidth;vh=innerHeight;R.setSize(vw,vh,false);cam.aspect=vw/vh}
@@ -172,12 +205,12 @@ function place(){
     let r2=yaw;const df=((ry-r2+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;g.G.position.set(lerp(cx,WX,u),PY,lerp(-a*2,0,u)+Math.sin(Math.PI*u)*40);g.G.rotation.set(0,r2+df*(1-u),roll*(1-u));
     g.G.visible=g.hg.visible=true;if(ad>5.5&&u<.01)g.G.visible=g.hg.visible=false});
   mujer.rotation.y=yaw;const k=es(K);mujer.visible=k>0||vw>vh*1.1;
-  const ph=$('panel').offsetHeight/vh;if(ph!=place.h){place.h=ph;document.documentElement.style.setProperty('--ph',ph*vh+26+'px')}
+  const ph=$('panel').offsetHeight/vh;if(ph!=place.h){place.h=ph;document.documentElement.style.setProperty('--ph',ph*vh+26+'px');document.documentElement.style.setProperty('--pp',ph*vh+'px')}
   const free=1-ph-.125,t=Math.tan(13*Math.PI/180),fit=(h,w)=>Math.max(h/(2*t*free),w/(2*t*cam.aspect)),largo=[63,99,115,62,82,63,63,99],l=lerp(largo[Math.floor(cl(slide,0,7))],largo[Math.ceil(cl(slide,0,7))],slide-Math.floor(slide));
   const alto=Math.max(l+28,98),z=lerp(fit(alto,64),fit(172,74),k),cy=lerp(21-alto/2,-56.5,k),h=2*t*z,off=h*(ph-.125)/2,x=lerp(0,WX,k);
   cam.position.set(x,cy-off+lerp(4,10,k),z);cam.lookAt(x,cy-off,0);cam.updateProjectionMatrix();
   key.position.set(x+lerp(-70,-85,k),lerp(80,95,k),150);key.target.position.set(x,-50,0);const s=108,q=key.shadow.camera;q.left=q.bottom=-s;q.right=q.top=s;q.near=1;q.far=520;q.updateProjectionMatrix()}
-let acc=0;function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;acc+=dt;let c=0;while(acc>=1/60&&c++<2){tick(1/60);acc-=1/60}if(c>2)acc=0;place();R.render(S,cam);requestAnimationFrame(loop)}
+let acc=0;function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;acc+=dt;let c=0;while(acc>=1/60&&c++<2){tick(1/60);acc-=1/60}if(c>2)acc=0;place();if(!tapa.on)R.render(S,cam);requestAnimationFrame(loop)}
 window.DBG={tick,run(n){for(let i=0;i<n;i++)tick(1/60)},render(){P.forEach(p=>item[p.id].sucio=true);place();R.render(S,cam)},ver,elegir,set yaw(v){yaw=v;reposo=0},cerca(){cam.position.set(WX,8,120);cam.lookAt(WX,2,0);R.render(S,cam)}};
 
 const cv=$('c');
@@ -186,7 +219,7 @@ cv.onpointermove=e=>{if(!drag)return;const n=performance.now(),dx=e.clientX-drag
 cv.onpointerup=cv.onpointercancel=e=>{if(!drag)return;const g=drag;drag=null;if(modo=='mod')return;
   if(g.m<7){const s=e.clientX/vw-.5;if(s>.27)ver(cur+1);else if(s<-.27)ver(cur-1);else flipT++;return}
   let n=Math.round(slideT);if(n==cur&&Math.abs(slideT-g.s)>.18)n=cur+Math.sign(slideT-g.s);n=cl(n,0,P.length-1);slideT=n;ver(n)};
-addEventListener('keydown',e=>{if(e.target==$('tilt'))return;const d=e.key=='ArrowLeft'?-1:e.key=='ArrowRight'?1:0;if(!d)return;if(modo=='mod')yawV+=d*5;else ver(cur+d)});
+addEventListener('keydown',e=>{if(e.target==$('tilt'))return;const d=e.key=='ArrowLeft'?-1:e.key=='ArrowRight'?1:0;if(!d)return;if($('foto').classList.contains('on'))mira(vista+d);else if(modo=='mod')yawV+=d*5;else ver(cur+d)});
 let heard=false;
 function onO(e){if(e.beta==null)return;const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180,x=Math.cos(b)*Math.sin(g),y=-Math.sin(b),z=-Math.cos(b)*Math.cos(g),a=(screen.orientation?.angle||0)*Math.PI/180,X=x*Math.cos(a)-y*Math.sin(a),Y=x*Math.sin(a)+y*Math.cos(a),l=Math.hypot(X,Y),w=cl((l-.12)/.3,0,1);tg=[X/(l||1)*w,Y/(l||1)*w-(1-w),z];if(tg[1]>-.05&&w<1)tg[1]=-.05;if(!heard){heard=true;motion=true;if(window.READY)ui()}}
 async function start(){try{if(window.claude?.use){const p=await Promise.race([claude.use('permissions'),new Promise(r=>setTimeout(()=>r(null),4000))]);if(p)await p.request(['motion'])}}catch(e){}
