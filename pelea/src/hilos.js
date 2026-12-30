@@ -1,0 +1,18 @@
+'use strict';
+/* HILOS: chorros de aceite espeso que se estiran en el aire. Se usan en la cámara lenta; al final se rompen en gotas. */
+const Hilos=(()=>{
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),{lim}=Pista,NN=52,LA=8,NH=13,H=[]; const COS=[],SEN=[]; for(let i=0;i<=LA;i++){ COS.push(Math.cos(i/LA*6.28318)); SEN.push(Math.sin(i/LA*6.28318)); }
+function iniciar(E){ const mt=new THREE.MeshPhysicalMaterial({color:new THREE.Color(.125,.046,.006),roughness:.14,metalness:0,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:.8,emissive:new THREE.Color(.030,.010,.001)}); for(let h=0;h<NH;h++){ const g=new THREE.BufferGeometry(),ix=[]; g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(NN*(LA+1)*3),3)); g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(NN*(LA+1)*3),3)); for(let i=0;i<NN-1;i++) for(let j=0;j<LA;j++){ const a=i*(LA+1)+j; ix.push(a,a+1,a+LA+1,a+1,a+LA+2,a+LA+1); } g.setIndex(ix); const m=new THREE.Mesh(g,mt); m.visible=false; m.frustumCulled=false; m.castShadow=true; E.add(m); H.push({m,n:0,N:Array.from({length:NN},()=>({p:V(0,0,0),v:V(0,0,0),r:0})),vivo:false}); } }
+const libre=()=>H.find(h=>!h.vivo);
+// salpicadura: un hilo que nace estirado, lento en la base y rápido en la punta
+function salpica(p,v,r,n=16){ const h=libre(); if(!h) return; h.vivo=true; h.boca=false; h.n=n; const b=V((Math.random()-.5)*2,Math.random(),(Math.random()-.5)*2).multiplyScalar(.5); for(let i=0;i<n;i++){ const k=i/(n-1),q=h.N[i]; q.p.copy(p).addScaledVector(v,k*.006); q.v.copy(v).multiplyScalar(.12+.88*k).addScaledVector(b,Math.sin(k*5)*.6); q.r=r*(i===0?.25:k>.86?1.25-.9*Math.abs(k-.93)/.07*.6:.50+.22*Math.sin(k*17+r*900)-.18*k); } }
+// chorro: crece desde la boca mientras la cabeza se mueve
+function boca(r){ const h=libre(); if(!h) return null; h.vivo=true; h.boca=true; h.n=0; h.r=r; h.f=Math.random()*9; return h; }
+function echa(h,p,v){ if(!h||!h.vivo) return; const u=h.N[h.n-1]; if(h.n<NN&&(!u||u.p.distanceTo(p)>h.r*1.15)){ const q=h.N[h.n++]; h.f+=.55; q.p.copy(p); q.v.copy(v); q.r=h.r*(.72+.30*Math.sin(h.f)+.16*Math.sin(h.f*2.7)); } }
+const _a=V(0,0,0),_b=V(0,0,0),_c=V(0,0,0),_u=V(0,1,0);
+function paso(dt){ for(const h of H){ if(!h.vivo) continue; for(let i=0;i<h.n;i++){ const q=h.N[i]; q.v.y-=11*dt; q.p.addScaledVector(q.v,dt); } if(h.n<3){ h.m.visible=false; continue; } h.m.visible=true; const P=h.m.geometry.attributes.position.array,M=h.m.geometry.attributes.normal.array; _u.set(.3,1,.2).normalize(); for(let i=0;i<NN;i++){ const k=Math.min(i,h.n-1),q=h.N[k],a=h.N[Math.max(0,k-1)].p,b=h.N[Math.min(h.n-1,k+1)].p; _a.copy(b).sub(a); const L=_a.length()||1e-4; _a.divideScalar(L); _b.copy(_u).addScaledVector(_a,-_u.dot(_a)); if(_b.lengthSq()<1e-4) _b.set(_a.y,-_a.x,.1); _b.normalize(); _u.copy(_b); _c.crossVectors(_a,_b); let r=q.r*lim(Math.sqrt(q.r*3/L),.62,1.2); if(k===0||k===h.n-1||i>=h.n) r*=i>=h.n?0:.12; else if(k===1||k===h.n-2) r*=.75; for(let j=0;j<=LA;j++){ const o=(i*(LA+1)+j)*3,x=_b.x*COS[j]+_c.x*SEN[j],y=_b.y*COS[j]+_c.y*SEN[j],z=_b.z*COS[j]+_c.z*SEN[j]; P[o]=q.p.x+x*r; P[o+1]=q.p.y+y*r; P[o+2]=q.p.z+z*r; M[o]=x; M[o+1]=y; M[o+2]=z; } } h.m.geometry.attributes.position.needsUpdate=h.m.geometry.attributes.normal.needsUpdate=true; } }
+// cuando el tiempo vuelve a la normalidad, los hilos se rompen en gotas
+function romper(){ for(const h of H){ if(!h.vivo) continue; for(let i=0;i<h.n;i++){ const q=h.N[i]; if(q.r>.003) Danos.gota(q.p,q.v,'aceite',Math.max(.007,q.r*.8)); } h.vivo=false; h.m.visible=false; } }
+function limpiar(){ H.forEach(h=>{ h.vivo=false; h.m.visible=false; }); }
+return {iniciar,salpica,boca,echa,paso,romper,limpiar};
+})();
