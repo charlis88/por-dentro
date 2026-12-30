@@ -319,3 +319,5 @@ function calentar(){ const mu=Danos.muestras(E),G=[]; E.traverse(o=>{ if(o===E) 
  window.__j={cine:()=>cine,entrar,paso,cam,R,E,ev,nueva,empezar,L:()=>L,est:e=>e?estado=e:estado,solo:v=>solo=v,pinta:()=>{ R.shadowMap.needsUpdate=true; R.render(E,cam); },nivel:k=>k===undefined?nivel_:calidad(k),tec,pal,manda,pega,practica,rematar,aPortada,guion:()=>guion,meter,cod:()=>cod,fin:n=>rematar(Finales.LISTA.find(f=>f.n===n)),explotar,red:()=>red,jugador,REV,aCarrera,brinca,pideOtra,abreRed}; requestAnimationFrame(t=>{ ant=t; bucle(t); });
 }catch(e){ console.error(e.stack||e); $('carga').firstElementChild.textContent='No se pudo abrir. Cierra la página y vuelve a abrirla.'; } })();
 })();
+
+addEventListener('pageshow',e=>{ if(e.persisted) location.reload(); });
