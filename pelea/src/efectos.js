@@ -1,7 +1,7 @@
 'use strict';
 /* EFECTOS: chispas, humo y polvo, marcas de caucho y pedazos que vuelan, rebotan y se quedan en la pista. */
 const Efectos=(()=>{
-const V3=THREE.Vector3,{lim,lz}=Pista; let esc,ch,hu,ma,peda; const NC=520,NH=320,NM=900,NP=150;
+const V3=THREE.Vector3,{lim,lz}=Pista; let esc,ch,hu,ma,peda; const NC=520,NH=420,NM=900,NP=150;
 const C=[],H=[],sueltos=[],tr=[]; let ic=0,ih=0,im=0,ip=0,luz;
 function iniciar(e){ esc=e;
   { const g=new THREE.BufferGeometry(); ch={p:new Float32Array(NC*12),c:new Float32Array(NC*12),g}; const ix=[]; for(let i=0;i<NC;i++){ ix.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3); C.push({t:0,p:new V3(),v:new V3()}); } g.setAttribute('position',new THREE.BufferAttribute(ch.p,3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color',new THREE.BufferAttribute(ch.c,3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(ix); const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,fog:false})); m.frustumCulled=false; m.renderOrder=6; esc.add(m); }
@@ -13,7 +13,8 @@ function iniciar(e){ esc=e;
   luz=new THREE.PointLight(0xffa347,0,14,2); esc.add(luz); }
 const suaveCerca=d=>lim((d-1.2)/2.5,0,1), az=v=>(Math.random()-.5)*2*v;
 function chispas(p,v,n,abre=5){ for(let i=0;i<n;i++){ const c=C[ic]; ic=(ic+1)%NC; c.t=c.m=.25+Math.random()*.75; c.p.copy(p).add(new V3(az(.1),Math.random()*.08,az(.1))); const a=Math.random()*6.28,e=Math.random()**.6*abre; c.v.set(v.x+Math.cos(a)*e,v.y+Math.random()*abre*.9,v.z+Math.sin(a)*e); c.y=p.y; c.w=.005+Math.random()*.005; } if(n>9){ luz.position.copy(p); luz.position.y+=.5; luz.intensity=Math.min(2.6,luz.intensity+n*.05); } }
-function humo(p,v,{tam=.5,crece=2,vida=1.2,a=.3,color=[.8,.8,.82],sube=.4}={}){ const h=H[ih]; ih=(ih+1)%NH; h.t=h.m=vida*(.7+Math.random()*.6); h.p.copy(p); h.v.copy(v); h.v.x+=az(.6); h.v.z+=az(.6); h.v.y+=Math.random()*.6; h.r=tam; h.cr=crece; h.a=Math.min(.95,a*2.3); h.c=color; h.g=Math.random()*6.3; h.vg=az(.8); h.s=sube; }
+// el humo que dura (el del piso derretido) tiene su propio cupo, para que las chispas de energía no se lo quiten
+let il=0; const NL=100; function humo(p,v,{tam=.5,crece=2,vida=1.2,a=.3,color=[.8,.8,.82],sube=.4,largo=false}={}){ let h; if(largo){ h=H[NH-NL+il]; il=(il+1)%NL; } else { h=H[ih]; ih=(ih+1)%(NH-NL); } h.t=h.m=vida*(.7+Math.random()*.6); h.p.copy(p); h.v.copy(v); h.v.x+=az(.6); h.v.z+=az(.6); h.v.y+=Math.random()*.6; h.r=tam; h.cr=crece; h.a=Math.min(.95,a*2.3); h.c=color; h.g=Math.random()*6.3; h.vg=az(.8); h.s=sube; }
 function marca(a,b,c,d,al){ const i=im; im=(im+1)%NM; [a,b,c,d].forEach((q,k)=>{ ma.p[i*12+k*3]=q.x; ma.p[i*12+k*3+1]=q.y+.016; ma.p[i*12+k*3+2]=q.z; }); ma.a.fill(al,i*4,i*4+4); ma.sucio=true; }
 function trozos(p,v,n,col,s){ for(let i=0;i<n;i++){ const k=ip,t=tr[k]; ip=(ip+1)%NP; t.vivo=true; t.quieto=false; t.p.copy(p).add(new V3(az(.3),Math.random()*.3,az(.3))); t.v.set(v.x*(.4+Math.random()*.5)+az(4.5),1.5+Math.random()*5,v.z*(.4+Math.random()*.5)+az(4.5)); t.w.set(az(16),az(16),az(16)); t.q.set(Math.random(),Math.random(),Math.random(),1).normalize(); t.e=.04+Math.random()**2*.17; t.s=s; peda.setColorAt(k,new THREE.Color(...(Math.random()<.5?[.018,.018,.02]:col))); } peda.instanceColor.needsUpdate=true; }
 // una pieza grande que se soltó
