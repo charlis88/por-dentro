@@ -94,7 +94,7 @@ const hayTorre=(i,lado)=>(lado<0?GI:GD)[i]>.6;
 
 /* ---------- todo el escenario ---------- */
 const luces=[]; const animo={value:.35}, reloj={value:0};
-const HUECO=[N-111,N-66]; let conHueco=false;
+const HUECO=[N-126,N-51]; let conHueco=false;
 const fachada={},tribunas=[],empuje={value:new THREE.Vector4(0,0,0,0)};
 function construir(esc,F,o={}){ conHueco=!!o.hueco; const den=(j,a=HUECO[0],b=HUECO[1])=>conHueco&&m(j)>=a&&m(j)<=b; // F: fotos ya cargadas
   trazar();
@@ -119,7 +119,7 @@ function construir(esc,F,o={}){ conHueco=!!o.hueco; const den=(j,a=HUECO[0],b=HU
     for(let j=0,s=0;s<L;s+=.74){ const i=idx(s); if(G[i]>.6){ const d=l*(W[i]-.42); punto(s,d,_v); _q.setFromAxisAngle(new V3(0,1,0),Math.random()*6); const mm=new THREE.Matrix4().compose(_v,_q,_e); torres.push({s,lado:l,m:mm,ida:false,p:_v.clone(),col:Math.floor(s/4.4)%3}); } }
     // malla de protección alta en la recta principal
     const cerca=F.cerca||(F.cerca=new THREE.MeshStandardMaterial({color:0x9aa0a6,metalness:.5,roughness:.5,transparent:true,depthWrite:false,side:THREE.DoubleSide,map:lz(64,64,(g)=>{ g.clearRect(0,0,64,64); g.strokeStyle='rgba(215,220,225,.75)'; g.lineWidth=3; g.beginPath(); g.moveTo(0,32); g.lineTo(32,0); g.lineTo(64,32); g.lineTo(32,64); g.closePath(); g.stroke(); })}));
-    const pos=[],uv=[],ind=[]; let f=0; for(let j=-330;j<=170;j+=4){ const i=m(j); for(const [y,o] of [[1.05,.3],[3.4,.3],[4.1,-.25]]){ const d=l*(W[i]+o); pos.push(P[i].x+NR[i].x*d,altoI(i,d)+y,P[i].z+NR[i].z*d); uv.push(j*DS/.55,y/.55); } if(f&&!(den(j,N-110)&&den(j-4,N-110))) for(let k=0;k<2;k++){ const a=(f-1)*3+k; ind.push(a,a+3,a+1,a+1,a+3,a+4); } f++; }
+    const pos=[],uv=[],ind=[]; let f=0; for(let j=-330;j<=170;j+=4){ const i=m(j); for(const [y,o] of [[1.05,.3],[3.4,.3],[4.1,-.25]]){ const d=l*(W[i]+o); pos.push(P[i].x+NR[i].x*d,altoI(i,d)+y,P[i].z+NR[i].z*d); uv.push(j*DS/.55,y/.55); } if(f&&!(den(j,N-125)&&den(j-4,N-110))) for(let k=0;k<2;k++){ const a=(f-1)*3+k; ind.push(a,a+3,a+1,a+1,a+3,a+4); } f++; }
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(ind); g.computeVertexNormals(); malla(esc,g,cerca,{sombra:false});
     const pc=new THREE.InstancedMesh(new THREE.CylinderGeometry(.045,.05,3.6,6),acero,64); let n=0; for(let j=-330;j<=170;j+=8){ const i=m(j),d=l*(W[i]+.32); _m.makeTranslation(P[i].x+NR[i].x*d,altoI(i,d)+1.8,P[i].z+NR[i].z*d); if(!den(j)&&n<64) pc.setMatrixAt(n++,_m); } pc.count=n; pc.frustumCulled=false; esc.add(pc);
   }

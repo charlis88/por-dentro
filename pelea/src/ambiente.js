@@ -40,8 +40,8 @@ function pasoOnda(dt){ let fu=null; for(let i=ON.length-1;i>=0;i--){ const o=ON[
     // vidrios
     for(const v of PA){ if(v.est>1) continue; const d=v.p.distanceTo(p); if(d<r0||d>=o.r) continue; const m=o.F*24.5-d+az(3.2); if(m>0) romper(v,_b.copy(v.p).sub(p).setY(0).normalize(),lim(.45+m/14,.45,1.25)); else if(m>-6) rajar(v); }
     // cerca y cauchos
-    if(o.F>=.7&&o.lo<0&&o.r>3){ Luchador.enCancha(p,_l); o.lo=0; o.ce=[[-1,_l[1]+11.1],[1,11.9-_l[1]]]; o.u=_l[0]; o.w=_l[1]; } if(o.ce) for(const c of o.ce) if(!c[2]&&o.r>c[1]){ c[2]=1; const f=.52*o.F*(1-c[1]/24); if(f>.08){ Roto.chocar(c[0],lim(o.u,-15,15),1.9,f); } }
-    if(o.ce&&!o.ti) for(const l of [-1,1]){ const d=15.6-l*o.u; if(o.r>d&&d<9&&!(o['t'+l])){ o['t'+l]=1; if(o.F>.8) Cosas.volarCauchos(l,o.w,.8*o.F*(1-d/12)); } }
+    if(o.F>=.7&&o.lo<0&&o.r>3){ Luchador.enCancha(p,_l); o.lo=0; o.ce=[[-1,_l[1]+11.1],[1,11.9-_l[1]]]; o.u=_l[0]; o.w=_l[1]; } if(o.ce) for(const c of o.ce) if(!c[2]&&o.r>c[1]){ c[2]=1; const f=.52*o.F*(1-c[1]/24); if(f>.08){ Roto.chocar(c[0],lim(o.u,-25,25),1.9,f); } }
+    if(o.ce&&!o.ti) for(const l of [-1,1]){ const d=25.6-l*o.u; if(o.r>d&&d<9&&!(o['t'+l])){ o['t'+l]=1; if(o.F>.8) Cosas.volarCauchos(l,o.w,.8*o.F*(1-d/12)); } }
     if(!fu||o.F*k>fu.k) fu={o,k:o.F*k}; if(o.r>=o.R+14){ if(o.m) o.m.visible=false; ON.splice(i,1); } }
   if(fu) gente.value.set(fu.o.p.x,fu.o.p.z,fu.o.r,Math.min(1.2,fu.o.F)); else gente.value.w=0; }
 function paso(dt){ pasoOnda(dt); pasoVidrio(dt); }
