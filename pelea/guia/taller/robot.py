@@ -332,7 +332,7 @@ def foto(sal,**k): estudio(**k); bpy.context.scene.render.filepath=sal; bpy.ops.
 if __name__=='__main__':
     import time; t=time.time(); construye(); print('construido',round(time.time()-t,1),len(todos()))
     a=sys.argv; esc=float(a[3]); spp=int(a[4]); r=(int(1200*esc),int(1312*esc))
-    VI={'frente':{},'atras':dict(frente=False),'lado':dict(cam=(-21.5,-27,8.5),mira=(0,0,6.25)),'pecho':dict(cam=(0,-15,9.6),mira=(0,0,9.6)),'pies':dict(cam=(-5,-15,4),mira=(-1.8,0,2.4)),'brazo':dict(cam=(-7,-14,9),mira=(-3.8,0,8)),'mano':dict(cam=(-6,-9,6.5),mira=(-4.3,0,5.6)),'motor':dict(cam=(0,16,9.4),mira=(0,0,9),frente=False)}
+    VI={'frente':{},'atras':dict(frente=False),'lado':dict(cam=(-21.5,-27,8.5),mira=(0,0,6.25)),'pecho':dict(cam=(0,-15,9.6),mira=(0,0,9.6)),'pies':dict(cam=(-5,-15,4),mira=(-1.8,0,2.4)),'brazo':dict(cam=(-7,-14,9),mira=(-3.8,0,8)),'mano':dict(cam=(-7,-13,7.5),mira=(-3.9,0,6.8)),'motor':dict(cam=(0,16,9.4),mira=(0,0,9),frente=False)}
     VI['golpe']=dict(cam=(12,-40,4.4),mira=(.5,-2,5.8))
     base=set(todos())
     for v in a[2].split(','):

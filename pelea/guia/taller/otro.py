@@ -8,7 +8,7 @@ a,b=caja_(); print('medidas',b-a,'triángulos',sum(len(p.vertices)-2 for o in O 
 raiz=[o for o in bpy.data.objects if o.parent is None]; e=12.72/(b-a).z; g=float(A[5]) if len(A)>5 else 0
 m=Matrix.Rotation(math.radians(g),4,'Z')@Matrix.Scale(e,4)@Matrix.Translation(-V(((a.x+b.x)/2,(a.y+b.y)/2,a.z)))
 for o in raiz: o.matrix_world=m@o.matrix_world
-VI={'frente':{},'atras':dict(frente=False),'lado':dict(cam=(-21.5,-27,8.5),mira=(0,0,6.25)),'pecho':dict(cam=(0,-15,9.6),mira=(0,0,9.6))}
+VI={'frente':{},'atras':dict(frente=False),'lado':dict(cam=(-21.5,-27,8.5),mira=(0,0,6.25)),'pecho':dict(cam=(0,-15,9.6),mira=(0,0,9.6)),'pies':dict(cam=(-5,-15,4),mira=(-1.8,0,2.4)),'mano':dict(cam=(-7,-13,7.5),mira=(-3.9,0,6.8))}
 base=set(bpy.context.scene.collection.objects)
 for v in A[3].split(','):
     for o in r.todos():
