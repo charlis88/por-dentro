@@ -22,7 +22,9 @@ function echar(P,v,w,s,rebote=.32){ const o={...P,m:P.malla,v:v.clone(),w:w.clon
 function empujar(p,r0,r1,F){ for(const t of tr){ if(!t.vivo) continue; const x=t.p.x-p.x,z=t.p.z-p.z,d=Math.hypot(x,z); if(d<r0||d>=r1) continue; t.quieto=false; t.v.x+=x/d*11*F; t.v.z+=z/d*11*F; t.v.y=(3+Math.random()*4)*F; t.w.set(az(16),az(16),az(16)); } }
 const _q=new THREE.Quaternion(),_a=new V3(),_b=new V3(),_m=new THREE.Matrix4(),_e=new V3(),ARR=new V3(0,1,0);
 const gira=(q,w,dt)=>{ const l=w.length(); if(l>1e-4) q.premultiply(_q.setFromAxisAngle(_a.copy(w).divideScalar(l),l*dt)); };
-function piso(o,x,z){ const u=Pista.ubicar(x,z,o.s); o.s=u.s; o.d=u.d; o.i=u.i; return Pista.alto(u.s,u.d)-Roto.hondo(x,z); }
+function piso(o,x,z){ const u=Pista.ubicar(x,z,o.s); o.s=u.s; o.d=u.d; o.i=u.i; return Pista.alto(u.s,u.d)-Roto.hondo(x,z)+Roto.fosa(x,z); }
+// se abrió un cráter grande: las huellas de ahí desaparecen y las piedras sueltas vuelven a caer
+function hoyo(x,z,r){ for(let i=0;i<NM;i++){ const X=ma.p[i*12]-x,Z=ma.p[i*12+2]-z; if(X*X+Z*Z<r*r){ ma.a.fill(0,i*4,i*4+4); ma.sucio=true; } } for(const t of tr) if(t.vivo&&Math.hypot(t.p.x-x,t.p.z-z)<r){ t.quieto=false; t.v.y=Math.max(t.v.y,1.5+Math.random()*3); } }
 function paso(dt,cam,oye){
   luz.intensity*=Math.exp(-dt*14);
   // chispas: rayitas brillantes que rebotan
@@ -45,5 +47,5 @@ function paso(dt,cam,oye){
       // se va acostando sobre su cara más ancha
       const k=o.parada&&!o.tumbada&&Math.abs(E[5])>.8?1:o.medio.indexOf(Math.min(...o.medio)),n=_b.set(E[k*4],E[k*4+1],E[k*4+2]); if(n.y<0) n.negate(); _q.setFromUnitVectors(n,ARR); _q.slerp(new THREE.Quaternion(),1-Math.min(1,dt*(3+4*(1-Math.min(1,o.v.length()/6))))); m.quaternion.premultiply(_q); if(o.v.length()<.25&&o.w.length()<.6&&n.y>.995) o.quieto=true; } } }
 function limpiar(){ sueltos.forEach(o=>{ o.m.removeFromParent(); if(!o.cosa&&o.n!=='caucho') o.m.traverse(m=>{ if(m.isMesh) m.geometry.dispose(); }); }); sueltos.length=0; tr.forEach((t,i)=>{ t.vivo=false; peda.setMatrixAt(i,_m.makeScale(0,0,0)); }); peda.instanceMatrix.needsUpdate=true; ma.a.fill(0); ma.g.attributes.aA.needsUpdate=true; C.forEach(c=>c.t=0); H.forEach(h=>h.t=0); }
-return {empujar,iniciar,chispas,humo,marca,trozos,echar,paso,limpiar,sueltos,tamano(h){ hu.alt.value=h; }};
+return {hoyo,empujar,iniciar,chispas,humo,marca,trozos,echar,paso,limpiar,sueltos,tamano(h){ hu.alt.value=h; }};
 })();

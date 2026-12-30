@@ -38,6 +38,7 @@ function paso(dt){ for(const l of L){ if(!l.on&&!l.m.visible) continue; const on
     if(T>.25&&Math.random()<dt*30*T*ce){ const p=punto(l,.9); Efectos.humo(p,V(az(.3),1.8+Math.random()*2,az(.3)),{tam:.035+Math.random()*.03,crece:-.02,vida:.9,a:.9,color:[2.2,.62,.10],sube:1.4}); }
     if(on&&l.cal>4&&(l.s0-=dt)<0){ l.s0=.55+Math.random()*.5; const a=Math.random()*6.283,r=radio(l)*(.85+Math.random()*.2),x=l.x+Math.cos(a)*r,z=l.z+Math.sin(a)*r; Energia.fuego(V(x,Luchador.suelo(x,z),z),.22+.22*Math.random(),1.5+Math.random()); Sonido.toca('grava',.30+.35*T,.36+Math.random()*.12); if(Math.random()<.4) Sonido.toca('corto',.25,.35); } } }
 const calor=()=>{ let m=0; for(const l of L) if(l.on) m=Math.max(m,l.T); return m; };
+const hoyo=(x,z,r)=>{ for(const l of L) if(l.m.visible&&Math.hypot(l.x-x,l.z-z)<r+radio(l)*.6){ l.on=0; l.cal=l.T=l.q=0; l.m.visible=false; } };
 function limpiar(){ for(const l of L){ l.on=0; l.cal=l.T=l.q=0; l.m.visible=false; } }
-return {iniciar,calienta,paso,calor,limpiar,L};
+return {hoyo,iniciar,calienta,paso,calor,limpiar,L};
 })();
