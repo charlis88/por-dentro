@@ -3,7 +3,7 @@
    clavos que revientan el caucho, aceite que hace patinar, un barril que explota y un caucho que sale rodando hacia adelante. */
 const Trampas=(()=>{
 const V3=THREE.Vector3,V=(x,y,z)=>new V3(x,y,z),{lim,suave,lz}=Pista,az=v=>(Math.random()-.5)*2*v,TIPOS=['clavos','aceite','barril','caucho'],NOMBRE={clavos:'Clavos',aceite:'Aceite',barril:'Barril',caucho:'Caucho'};
-let E,api,CJ,mTabla,gTabla=[],gClavo,mClavo,gBarril,mBarril,mAce,gCaucho,mCaucho,ICO={},cuenta=0,reloj={value:0}; const L=[],filas=[],_m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=V(1,1,1),ARR=V(0,1,0);
+let activa=true,E,api,CJ,mTabla,gTabla=[],gClavo,mClavo,gBarril,mBarril,mAce,gCaucho,mCaucho,ICO={},cuenta=0,reloj={value:0}; const L=[],filas=[],_m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=V(1,1,1),ARR=V(0,1,0);
 const vuelta=x=>{ const T=Pista.L; x=((x%T)+T)%T; return x>T/2?x-T:x; }, azar=s=>()=>{ s=Math.imul(s^s>>>15,1|s); s=s+Math.imul(s^s>>>7,61|s)^s; return((s^s>>>14)>>>0)/4294967296; };
 /* ---------- dibujos de los botones y avisos ---------- */
 function dibujo(g,n,x,y,s,col='#15171a'){ g.save(); g.translate(x,y); g.scale(s/100,s/100); g.strokeStyle=g.fillStyle=col; g.lineCap=g.lineJoin='round';
@@ -79,18 +79,19 @@ function prueba(c){ if(c.fuera||c.hy>.35||c.fin&&!c.yo) return; const t=Pista.TG
 function elige(c){ const p=c.puesto,n=api.carros().length; const W={clavos:p<n?4:4,aceite:2.4,barril:p>1?1.6:2.4,caucho:p===1?0:1+2.6*(p-1)/(n-1)}; let r=Math.random()*Object.values(W).reduce((a,b)=>a+b); for(const k in W){ r-=W[k]; if(r<=0) return k; } return 'clavos'; }
 function dar(c,n){ c.item=n; c.pide=0; if(c.yo){ boton(); Sonido.toca('toma',.8); } c.tI=2+Math.random()*4.5; }
 /* ---------- los rivales: buscan cajas, sueltan cosas cuando llevan a alguien atrás y casi siempre esquivan ---------- */
-function rumbo(c,d,vf){ if(c.bobo) return c.d; if(!c.item&&!(c.pide>0)) for(const F of filas){ const e=vuelta(F.s-c.s); if(e>3&&e<62){ if(c.fila!==F){ c.fila=F; c.meta=null; const l=F.c.filter(x=>x.fuera<=0); if(l.length&&Math.random()<.9) c.meta=l.sort((a,b)=>Math.abs(a.d-c.d)+Math.random()*2-Math.abs(b.d-c.d)-Math.random()*2)[0]; } if(c.meta&&c.meta.fuera<=0) d=c.meta.d; } }
+function modo(v){ activa=v; CJ.visible=v; }
+function rumbo(c,d,vf){ if(c.bobo) return c.d; if(!activa) return d; if(!c.item&&!(c.pide>0)) for(const F of filas){ const e=vuelta(F.s-c.s); if(e>3&&e<62){ if(c.fila!==F){ c.fila=F; c.meta=null; const l=F.c.filter(x=>x.fuera<=0); if(l.length&&Math.random()<.9) c.meta=l.sort((a,b)=>Math.abs(a.d-c.d)+Math.random()*2-Math.abs(b.d-c.d)-Math.random()*2)[0]; } if(c.meta&&c.meta.fuera<=0) d=c.meta.d; } }
   for(const T of L){ if(T.tipo==='caucho') continue; const s=T.sa===undefined?T.s:T.sa,e=vuelta(s-c.s); if(e<-1||e>14+vf*.95) continue; if(T.vis[c.q]===undefined) T.vis[c.q]=T.q===c.q||Math.random()<(e<26?.34:.66); if(!T.vis[c.q]) continue; const w=T.d-d; if(Math.abs(w)<3.2){ const l=Math.abs(T.d)>1.6?-Math.sign(T.d):(Math.sign(c.d-T.d)||1); d=lim(T.d+l*3.4,-5.7,5.7); } }
   return d; }
 function piensa(c,dt){ if(!c.item||c.fuera||c.fin||c.susto>0) return; c.tI-=dt; if(c.tI>0) return; let atras=false,ade=false; for(const x of api.carros()){ if(x===c||x.fuera||x.fin) continue; const e=vuelta(x.s-c.s); if(e<-7&&e>-48) atras=true; if(e>9&&e<75) ade=true; } if(c.item==='caucho'?ade:atras||c.tI<-9){ soltar(c); } }
 let bo=0; function paso(dt,juega){ reloj.value+=dt; for(const T of L.slice()){ mover(T,dt); for(const q in T.ya) T.ya[q]-=dt; if(T.t>T.vida){ if(T.tipo==='caucho'&&T.m){ const m=new THREE.Mesh(gCaucho,mCaucho); m.userData.fijo=true; m.position.copy(T.m.position); const t=Pista.TG[Pista.idx(T.sa)]; Efectos.echar({malla:m,medio:[.36,.36,.17],goma:true},V(t.x*18+az(5),3,t.z*18+az(5)),V(az(5),az(5),az(5)),T.sa,.5); } quitar(T); } }
   for(const F of filas) for(const x of F.c) if(x.fuera>0){ x.fuera-=dt; if(x.fuera<.35) ponCaja(x,1-Math.max(0,x.fuera)/.35); }
-  if(!juega) return; for(const c of api.carros()){ if(c.ace>0) c.ace-=dt; if(c.remoto) continue; if(c.pide>0){ c.pide-=dt; if(c.yo&&(bo-=dt)<0){ bo=.09; boton(false,TIPOS[Math.random()*4|0]); } if(c.pide<=0) dar(c,c.prox); } prueba(c); if(!c.yo) piensa(c,dt);
+  if(!juega||!activa) return; for(const c of api.carros()){ if(c.ace>0) c.ace-=dt; if(c.remoto) continue; if(c.pide>0){ c.pide-=dt; if(c.yo&&(bo-=dt)<0){ bo=.09; boton(false,TIPOS[Math.random()*4|0]); } if(c.pide<=0) dar(c,c.prox); } prueba(c); if(!c.yo) piensa(c,dt);
     // si alguien está a punto de pisar lo que yo solté, lo muestra la cámara de televisión
     }
   const yo=api.yo(); for(const T of L) if(T.q===yo.q&&T.tipo!=='caucho'&&T.t>.5) for(const c of api.carros()){ if(c===yo||c.fuera||T.ya[c.q]>0||c.vf<14) continue; const e=vuelta((T.sa||T.s)-c.s); if(e>2&&e<c.vf*.55&&!T.vis[c.q]&&Math.abs(T.d-c.d-c.vs*.3)<1.7) api.tele(c,-1,true); } }
 /* ---------- botón ---------- */
 let bc=null; function boton(ini,rueda){ const b=document.querySelector('#soltar'); if(!b) return; const g=(bc=bc||b.querySelector('canvas').getContext('2d')),c=!ini&&api.yo(),n=rueda||(c&&c.item); g.clearRect(0,0,120,120); dibujo(g,n||'caja',60,n?52:62,n?76:104,n?'#15171a':'rgba(243,242,236,.55)'); b.classList.toggle('listo',!!(n&&!rueda)); b.classList.toggle('gira',!!rueda); b.querySelector('b').textContent=n&&!rueda?(n==='caucho'?'Lanzar':'Soltar'):''; b.setAttribute('aria-label',n&&!rueda?(n==='caucho'?'Lanzar caucho':'Soltar '+NOMBRE[n].toLowerCase()):'Sin nada que soltar. Rompe una caja'); }
 function limpiar(){ L.slice().forEach(quitar); filas.forEach(F=>F.c.forEach(x=>{ x.fuera=0; ponCaja(x,1); })); }
-return {iniciar,paso,soltar,nace,cayo,rompe,rumbo,dar,crear,limpiar,boton,filas,L,vuelta,NOMBRE,TIPOS};
+return {modo,get activa(){return activa},iniciar,paso,soltar,nace,cayo,rompe,rumbo,dar,crear,limpiar,boton,filas,L,vuelta,NOMBRE,TIPOS};
 })();

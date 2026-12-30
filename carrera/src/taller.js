@@ -1,0 +1,42 @@
+'use strict';
+/* TALLER: el cambio rápido de caucho. Del costado del carro salen dos brazos de robot: uno afloja la tuerca con la pistola,
+   el otro arranca el rin roto, trae un caucho doblado, lo infla en el aire y lo pone. Todo sin parar el carro. */
+const Taller=(()=>{
+const V3=THREE.Vector3,V=(x,y,z)=>new V3(x,y,z),{lim,suave}=Pista,az=v=>(Math.random()-.5)*2*v,L1=.58,L2=.58,DURA=1.32; let E,api,G={},M={}; const ARR=V(0,1,0),_q=new THREE.Quaternion(),_a=V(0,0,0),_b=V(0,0,0),_c=V(0,0,0);
+function une(L){ const pos=[],nor=[]; for(let g of L){ g=g.index?g.toNonIndexed():g; pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); } const o=new THREE.BufferGeometry(); o.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); o.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); return o; }
+const caja=(a,b,c,x=0,y=0,z=0)=>new THREE.BoxGeometry(a,b,c).translate(x,y,z),cil=(r1,r2,h,x=0,y=0,z=0,n=14)=>new THREE.CylinderGeometry(r1,r2,h,n).translate(x,y,z),eje=(r,h,y,n=16)=>new THREE.CylinderGeometry(r,r,h,n).rotateX(Math.PI/2).translate(0,y,0);
+function iniciar(e,a){ E=e; api=a; M.osc=new THREE.MeshStandardMaterial({color:0x32363b,roughness:.42,metalness:.8,envMapIntensity:1.2}); M.cro=new THREE.MeshStandardMaterial({color:0xd4d9dd,roughness:.14,metalness:1,envMapIntensity:1.5}); M.ama=new THREE.MeshStandardMaterial({color:0xf2b714,roughness:.4,metalness:.3,envMapIntensity:1});
+  const seg=(L,w)=>({osc:une([caja(w*1.0,L*.80,w*.30,0,L*.5,w*.42),caja(w*1.0,L*.80,w*.30,0,L*.5,-w*.42),eje(w*.78,w*1.5,0),caja(w*.7,L*.12,w*1.1,0,L*.86,0)]),cro:une([cil(w*.20,w*.20,L*.86,0,L*.5,0),eje(w*.34,w*1.9,0),cil(w*.12,w*.12,L*.55,w*.72,L*.62,0)]),ama:une([caja(w*1.06,L*.13,w*.33,0,L*.30,w*.42),caja(w*1.06,L*.13,w*.33,0,L*.30,-w*.42),cil(w*.24,w*.24,L*.42,w*.72,L*.27,0)])});
+  G.a=seg(L1,.105); G.b=seg(L2,.082);
+  // herramientas: miran hacia +z (el frente apunta al eje de la rueda)
+  G.pis={osc:une([new THREE.CylinderGeometry(.052,.060,.20,16).rotateX(Math.PI/2).translate(0,0,-.13),caja(.05,.13,.06,0,.08,-.15)]),cro:une([new THREE.CylinderGeometry(.034,.034,.11,6).rotateX(Math.PI/2).translate(0,0,.02),new THREE.CylinderGeometry(.045,.045,.03,16).rotateX(Math.PI/2).translate(0,0,-.03)]),ama:une([new THREE.CylinderGeometry(.062,.062,.035,16).rotateX(Math.PI/2).translate(0,0,-.09)])};
+  const dedos=[]; for(let i=0;i<3;i++){ const a=i*2.094+.5,x=Math.cos(a),y=Math.sin(a); dedos.push(caja(.045,.20,.035,0,.10,0).rotateZ(a-Math.PI/2),caja(.045,.035,.17,0,.205,.07).rotateZ(a-Math.PI/2)); void x; void y; } G.gar={osc:une([new THREE.CylinderGeometry(.075,.085,.07,18).rotateX(Math.PI/2).translate(0,0,-.05),...dedos]),cro:une([new THREE.CylinderGeometry(.045,.045,.10,12).rotateX(Math.PI/2).translate(0,0,-.10)]),ama:une([new THREE.TorusGeometry(.082,.012,6,20).translate(0,0,-.02)])};
+  G.fue=new THREE.ConeGeometry(.10,.42,14,1,true).rotateX(Math.PI).translate(0,-.21,0); M.fue=new THREE.MeshBasicMaterial({color:new THREE.Color(.45,1.1,2.6),transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}); }
+const pieza=g=>{ const o=new THREE.Group(); for(const n of ['osc','cro','ama']) if(g[n]){ const m=new THREE.Mesh(g[n],M[n]); m.castShadow=n==='osc'; m.userData.fijo=true; m.frustumCulled=false; o.add(m); } return o; };
+function brazo(tool){ const g=new THREE.Group(),a=pieza(G.a),b=pieza(G.b),h=pieza(G[tool]); g.add(a,b,h); return {g,a,b,h,t:V(0,0,0)}; }
+// dos huesos que llegan hasta un punto, con el codo hacia arriba y afuera
+function estira(B,raiz,meta,l,giro){ _a.subVectors(meta,raiz); const d=lim(_a.length(),.12,L1+L2-.012); _a.normalize(); const a=(L1*L1-L2*L2+d*d)/(2*d),h=Math.sqrt(Math.max(0,L1*L1-a*a)); _b.set(0,1,l*.75); _b.addScaledVector(_a,-_b.dot(_a)).normalize(); const codo=_c.copy(raiz).addScaledVector(_a,a).addScaledVector(_b,h); B.a.position.copy(raiz); B.a.quaternion.setFromUnitVectors(ARR,V(0,0,0).subVectors(codo,raiz).normalize()); const fin=V(0,0,0).copy(raiz).addScaledVector(_a,d); B.b.position.copy(codo); B.b.quaternion.setFromUnitVectors(ARR,V(0,0,0).subVectors(fin,codo).normalize()); B.h.position.copy(fin); B.h.rotation.set(0,l>0?Math.PI:0,0); B.h.rotateZ(giro||0); }
+function empieza(c,k,P){ const r=c.C.ruedas[k],l=k%2?1:-1,T=P.taller={t:0,l,p:brazo('pis'),m:brazo('gar'),g:new THREE.Group(),f:new THREE.Mesh(G.fue,M.fue)}; T.f.userData.fijo=true; T.f.frustumCulled=false; T.g.add(T.p.g,T.m.g,T.f); T.f.visible=false; c.C.o.add(T.g); const W=T.W=V(r.st.position.x,r.y,r.st.position.z); T.rp=V(W.x+.60,.66,W.z-l*.44); T.rm=V(W.x-.58,.62,W.z-l*.44); T.z0=W.z; Sonido.toca('servo1',api.cerca(c)*.9,1.3,api.pan(c)); }
+function paso(c,k,P,dt){ const T=P.taller,r=c.C.ruedas[k],l=T.l,U=r.R,W=T.W; T.t+=dt; const t=T.t,s=suave,d=api.cerca(c),pan=api.pan(c); const suena=(n,cuando,s_,g,rr)=>{ if(t>=cuando&&!T[n]){ T[n]=1; Sonido.toca(s_,d*g,rr,pan); } };
+  const ent=s(0,.20,t),sal=1-s(1.10,DURA,t),fuera=ent*sal; r.st.updateWorldMatrix(true,false); const eje=V(W.x,r.st.position.y,W.z);
+  // la pistola: entra, afloja, se aparta mientras cambian el caucho, vuelve y aprieta
+  const cerca_=t<.44?s(.10,.22,t):t<.80?1-s(.44,.54,t):s(.80,.88,t)*(1-s(1.08,1.14,t)); const mp=V(eje.x+.02+(1-cerca_)*.20,eje.y+(1-cerca_)*.26,eje.z+l*(.20+.22*(1-cerca_))); mp.lerp(T.rp,1-fuera); const gira=t>.20&&t<.44||t>.86&&t<1.08; T.gp=(T.gp||0)+(gira?dt*70:0); estira(T.p,T.rp,mp,l,T.gp); T.p.h.position.x+=gira?az(.006):0; T.p.h.position.y+=gira?az(.006):0;
+  // la garra: agarra el rin, lo arranca, busca el nuevo y lo pone
+  const cas=V(T.rm.x+.10,T.rm.y+.12,T.rm.z+l*.18),ag=V(eje.x,eje.y,eje.z+l*.25),af=V(eje.x-.12,eje.y+.30,eje.z+l*.62); let mm; if(t<.44) mm=cas.clone().lerp(ag,s(.12,.30,t)); else if(t<.56) mm=ag.clone().lerp(af,s(.44,.56,t)); else if(t<.68) mm=af.clone().lerp(cas,s(.56,.68,t)); else if(t<.86) mm=cas.clone().lerp(ag,s(.68,.86,t)); else mm=ag.clone().lerp(V(eje.x-.25,eje.y+.35,eje.z+l*.45),s(.90,1.05,t)); mm.lerp(T.rm,1-fuera); estira(T.m,T.rm,mm,l,t*1.5);
+  T.p.g.visible=T.m.g.visible=fuera>.02; const esc=lim(fuera*3,.05,1); T.p.g.scale.setScalar(1); void esc;
+  // propulsor que aguanta la esquina del carro mientras no hay rueda
+  T.f.visible=t>.40&&t<1.05; if(T.f.visible){ T.f.position.set(W.x+.05,.30,W.z-l*.46); T.f.scale.set(1,.7+.5*Math.random(),1); if(Math.random()<dt*60&&d>.1){ const p=c.C.o.localToWorld(T.f.position.clone()).setY(c.y+.05); Efectos.humo(p,V(c.vx*.3+az(2),.4,c.vz*.3+az(2)),{tam:.2,crece:1.6,vida:.5,a:.10,color:[.7,.75,.85]}); } }
+  const bajo=U*.37; r.baja=t<.40?bajo:bajo*(1-s(.40,.56,t))-.05*Math.sin(Math.PI*lim((t-.45)/.65,0,1));
+  if(gira&&d>.05&&Math.random()<dt*90){ const p=c.C.o.localToWorld(eje.clone().setZ(eje.z+l*.2)); const fx=Math.cos(c.a),fz=Math.sin(c.a),q=-l; Efectos.chispas(p,V(c.vx*.75-fz*q*2,1,c.vz*.75+fx*q*2),4,2.6); }
+  suena('s1',.19,'pistola',1,1.15); suena('s2',.44,'metal1',.9,.9); suena('s3',.56,'servo1',.7,1.6); suena('s4',.69,'aire',1,1.1); suena('s5',.85,'pistola',1.1,1.3); suena('s6',1.10,'servo1',.8,1.0);
+  if(t>=.44&&P.g){ T.tira=1; const m=r.st.localToWorld(V(0,0,l*.15)); Reventon.tirarRin(c,k,P,m); r.q.visible=true; r.q.rotation.x=0; }
+  if(t<.44&&P.g){ P.g.position.z=l*.10*s(.36,.44,t); }
+  // el caucho nuevo sale doblado del costado y se infla de camino
+  if(t>=.44){ const inf=s(.62,.84,t); r.q.visible=t>.60; const e=.30+.70*inf+.05*Math.sin(inf*Math.PI*3)*(1-inf); r.q.scale.set(e,e,.35+.65*inf); if(t<.86){ r.q.position.set(mm.x-W.x,mm.y-r.st.position.y,mm.z-W.z-l*.25); } else r.q.position.set(0,0,0); }
+  if(t>=DURA){ termina(c,k,P); return true; } return false; }
+function termina(c,k,P){ const r=c.C.ruedas[k]; quita(P); r.q.scale.set(1,1,1); r.q.position.set(0,0,0); r.q.visible=true; r.baja=0; c.pin[k]=null; const y=c.y; if(api.cerca(c)>.1) for(let i=0;i<8;i++) Efectos.humo(api.enRueda(c,k).setY(y+.08),V(c.vx*.3+az(2),.4,c.vz*.3+az(2)),{tam:.25,crece:2,vida:.7,a:.2,color:[.8,.8,.82]}); if(!c.remoto){ c.vh=Math.max(c.vh,1.0); if(c.humano){ c.vx*=1.10; c.vz*=1.10; } } api.listo(c); }
+function quita(P){ if(P.taller){ P.taller.g.removeFromParent(); P.taller=null; } }
+/* el carro pide el cambio: devuelve en cuál rueda */
+function cambiar(c){ let q=-1; c.pin.forEach((P,k)=>{ if(P&&P.roto&&P.cambio===undefined&&!P.taller){ empieza(c,k,P); q=q<0||c.C.ruedas[k].st.position.z*c.C.ruedas[q].st.position.z<0?k:q; } }); return q; }
+return {iniciar,paso,cambiar,quita,DURA};
+})();

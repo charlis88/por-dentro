@@ -2,7 +2,7 @@
 /* REVENTÓN: lo que pasa cuando un caucho pisa un clavo. Primero se infla por donde entró el clavo, revienta, vuelan tiras y pedazos de goma,
    el carro cae sobre el rin, las tiras que quedan van pegando contra el piso y el rin saca chispas. A los pocos segundos le ponen uno nuevo. */
 const Reventon=(()=>{
-const V3=THREE.Vector3,V=(x,y,z)=>new V3(x,y,z),{lim,suave,lz}=Pista,az=v=>(Math.random()-.5)*2*v,DURA=5.6,SEG=9; let E,ROTA={},RIN=[],mGoma,mRin,mRota={},gTira=[],api;
+const V3=THREE.Vector3,V=(x,y,z)=>new V3(x,y,z),{lim,suave,lz}=Pista,az=v=>(Math.random()-.5)*2*v,DURA=5.6,LARGA=9.5,SEG=9; let E,ROTA={},RIN=[],mGoma,mRin,mRota={},gTira=[],api;
 const onda=(a,s)=>.5+.5*Math.sin(a*3+s)*Math.cos(a*5.3+s*2.1)*.7+.5*Math.sin(a*11+s*3.7)*.3; // borde roto: siempre el mismo para cada rueda
 function hacerRota(nivel,k){ const b=Carro.BASE[nivel]['rueda'+k],U=Carro.PUESTO.rueda[k][5]*Carro.S*.95,p=b.pos.slice(),n=p.length/3,R0=new Float32Array(n),AN=new Float32Array(n),fu=k%2?1:-1;
   for(let i=0;i<n;i++){ const x=p[i*3],y=p[i*3+1],z=p[i*3+2],r=Math.hypot(x,y)/U,a=Math.atan2(y,x); R0[i]=r; AN[i]=a; if(r<.60) continue; const f=(r-.60)/.40,l=z*fu>0?1:-1,col=suave(.0,.35,a)*suave(1.75,1.35,a); const borde=.615+.20*onda(a,l*2+k)+.06*Math.sin(a*23+l); let q=.60+(borde-.60)*Math.min(1,f*1.7),zz=z*(1+.20*f*(onda(a*1.7,l+4)-.3)); q=q+(r*(.80+.07*Math.sin(a*9))-q)*col*.9; if(col>.3) zz*=1.10; p[i*3]=Math.cos(a)*q*U; p[i*3+1]=Math.sin(a)*q*U; p[i*3+2]=zz; }
@@ -38,19 +38,21 @@ function reventar(c,k){ const P=c.pin[k],r=c.C.ruedas[k],n=c.cerca_?'cerca':'lej
 /* ---------- en cada cuadro ---------- */
 function paso(c,dt){ let rin=0; for(let k=0;k<4;k++){ const P=c.pin[k]; if(!P) continue; const r=c.C.ruedas[k]; if(!r.puesta){ c.pin[k]=null; continue; } P.t+=dt; const U=r.R;
     if(!P.roto){ if(P.base) inflando(c,k,suave(0,P.espera,P.t)); if(P.t>=P.espera) reventar(c,k); continue; }
+    if(P.taller&&Taller.paso(c,k,P,dt)) continue; if(P.taller&&!P.g) continue;
     if(P.cambio!==undefined){ P.cambio+=dt; const e=lim(P.cambio/.42,0,1); r.q.position.z=(k%2?1:-1)*.55*(1-e)**2; r.baja=U*.37*(1-suave(.5,1,e)); if(e>=1){ r.q.position.z=0; r.baja=0; c.pin[k]=null; if(c.hy<.05) c.vh=Math.max(c.vh,1.1); } continue; }
     const v=c.vf,giro=c.giro*1.55; P.g.rotation.z=giro%6.2832; const piso=-(r.y-r.baja)+.0; for(const T of P.T) mueveTira(T,U,giro,v,piso,P.t);
     if(Math.abs(v)>4&&c.hy<.08){ rin=1; const p=mundo(c,k); p.y=c.y+.03; if(Math.random()<dt*70) Efectos.chispas(p,V(c.vx*.35,1.6,c.vz*.35),2+Math.random()*4|0,2.8); if(Math.random()<dt*9) Efectos.trozos(p.clone().setY(c.y+.2),V(c.vx*.5,2,c.vz*.5),1,[.022,.022,.024],c.s,.10); if(Math.random()<dt*14) Efectos.humo(p,V(c.vx*.3,.5,c.vz*.3),{tam:.25,crece:1.6,vida:.8,a:.13,color:[.4,.4,.42]});
       const fx=Math.cos(c.a),fz=Math.sin(c.a),x=p.x,z=p.z; if(P.u&&Math.hypot(P.u.x-x,P.u.z-z)>.5){ const a=V(P.u.x-fz*.05,P.u.y,P.u.z+fx*.05),b=V(P.u.x+fz*.05,P.u.y,P.u.z-fx*.05),e=V(x-fz*.05,c.y,z+fx*.05),g=V(x+fz*.05,c.y,z-fx*.05); if(Math.hypot(P.u.x-x,P.u.z-z)<4) Efectos.marca(a,b,e,g,.5); P.u=null; } if(!P.u) P.u=V(x,c.y,z); }
-    if(!P.pis&&P.t>DURA-1.0){ P.pis=true; const d=api.cerca(c); Sonido.toca('pistola',d*.8,1,api.pan(c)); }
-    if(P.t>DURA) nuevo(c,k); }
+    if(P.taller) continue; const DU=c.humano?LARGA:DURA; if(!P.pis&&P.t>DU-1.0){ P.pis=true; const d=api.cerca(c); Sonido.toca('pistola',d*.8,1,api.pan(c)); }
+    if(P.t>DU) nuevo(c,k); }
   c.rin=rin; }
-function nuevo(c,k){ const P=c.pin[k],r=c.C.ruedas[k],l=k%2?1:-1; if(P.g){ const p=mundo(c,k),o=new THREE.Mesh(RIN[k],mRin); o.userData.fijo=true; o.position.copy(p); o.quaternion.copy(P.g.getWorldQuaternion(new THREE.Quaternion())); const fx=Math.cos(c.a),fz=Math.sin(c.a),q=l<0?1:-1; if(api.cerca(c)>.1) Efectos.echar({malla:o,medio:[.23,.23,.17]},V(c.vx*.75-fz*q*5,2.5,c.vz*.75+fx*q*5),V(az(6),az(6),az(6)),c.s,.4); quitar(P); } r.q.visible=true; r.q.position.z=l*.55; P.cambio=0; Sonido.toca('metal1',api.cerca(c)*.5,1.1,api.pan(c)); }
+function tirarRin(c,k,P){ const l=k%2?1:-1; if(P.g){ const p=mundo(c,k),o=new THREE.Mesh(RIN[k],mRin); o.userData.fijo=true; o.position.copy(p); o.quaternion.copy(P.g.getWorldQuaternion(new THREE.Quaternion())); const fx=Math.cos(c.a),fz=Math.sin(c.a),q=l<0?1:-1; if(api.cerca(c)>.1) Efectos.echar({malla:o,medio:[.23,.23,.17]},V(c.vx*.75-fz*q*5,2.5,c.vz*.75+fx*q*5),V(az(6),az(6),az(6)),c.s,.4); quitar(P); } }
+function nuevo(c,k){ const P=c.pin[k],r=c.C.ruedas[k],l=k%2?1:-1; tirarRin(c,k,P); r.q.visible=true; r.q.position.z=l*.55; P.cambio=0; Sonido.toca('metal1',api.cerca(c)*.5,1.1,api.pan(c)); }
 function quitar(P){ if(P.g){ P.g.removeFromParent(); P.T.forEach(t=>{ t.m.removeFromParent(); t.m.geometry.dispose(); }); P.g=null; } }
 const rotas=c=>c.pin.reduce((s,P)=>s+(P&&P.roto&&P.cambio===undefined?1:0),0);
 // cuánto lo frena y hacia dónde lo hala el caucho roto
 const freno=c=>{ const n=rotas(c); return n?n>1?.50:.64:1; };
 const hala=c=>{ let h=0; c.pin.forEach((P,k)=>{ if(P&&P.roto&&P.cambio===undefined) h+=(k%2?-1:1)*(k<2?.13:.06); }); return h; };
-const ladeo=c=>{ let a=0,b=0,y=0; c.pin.forEach((P,k)=>{ if(P&&P.roto&&P.cambio===undefined){ a+=k<2?.028:-.028; b+=k%2?.062:-.062; y+=.03; } }); return [a,b,y]; };
-return {iniciar,pinchar,paso,rotas,freno,hala,ladeo,quitar,gTira,get mRin(){return mRin},get mGoma(){return mGoma}};
+const ladeo=c=>{ let a=0,b=0,y=0; c.pin.forEach((P,k)=>{ if(P&&P.roto&&P.cambio===undefined&&!(P.taller&&P.taller.t>.42)){ a+=k<2?.028:-.028; b+=k%2?.062:-.062; y+=.03; } }); return [a,b,y]; };
+return {tirarRin,iniciar,pinchar,paso,rotas,freno,hala,ladeo,quitar,gTira,get mRin(){return mRin},get mGoma(){return mGoma}};
 })();

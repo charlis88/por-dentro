@@ -1,7 +1,7 @@
 'use strict';
 /* SONIDO: dos grabaciones de motor (bajo y alto) más choques, metal, goma, grava, viento y público. */
 const Sonido=(()=>{
-let AC=null,sal=null,B={},V={},mudo=false,listo=false; const LISTA=['choque1.mp3','choque2.mp3','choque3.mp3','pieza1.mp3','pieza2.mp3','vidrio.mp3','motor-bajo.wav','motor-alto.wav','goma.wav','raspa.wav','grava.wav','viento.wav','publico.wav','aleteo.wav','reventon.mp3','aire.mp3','caucho.mp3','clavos.mp3','madera.mp3','pistola.mp3','charco.mp3','toma.mp3','explota.mp3','onda.mp3','metal1.mp3','metal2.mp3','clin1.mp3','clin2.mp3','clin3.mp3'],crudo={};
+let AC=null,sal=null,B={},V={},mudo=false,listo=false; const LISTA=['choque1.mp3','choque2.mp3','choque3.mp3','pieza1.mp3','pieza2.mp3','vidrio.mp3','motor-bajo.wav','motor-alto.wav','goma.wav','raspa.wav','grava.wav','viento.wav','publico.wav','aleteo.wav','reventon.mp3','aire.mp3','caucho.mp3','clavos.mp3','madera.mp3','pistola.mp3','charco.mp3','toma.mp3','explota.mp3','onda.mp3','metal1.mp3','metal2.mp3','clin1.mp3','clin2.mp3','clin3.mp3','servo1.mp3'],crudo={};
 function pedir(){ LISTA.forEach(n=>crudo[n]=fetch('sonidos/'+n).then(r=>r.arrayBuffer()).catch(()=>null)); }
 async function abrir(){ if(AC){ AC.state==='suspended'&&AC.resume(); return; } try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return; } const c=AC.createDynamicsCompressor(); c.threshold.value=-14; c.ratio.value=5; c.attack.value=.002; c.release.value=.18; sal=AC.createGain(); sal.gain.value=mudo?0:.85; sal.connect(c).connect(AC.destination); AC.resume();
   await Promise.all(LISTA.map(async n=>{ const a=await crudo[n]; if(a) try{ B[n.split('.')[0]]=await new Promise((r,x)=>AC.decodeAudioData(a,r,x)); }catch(e){} }));
