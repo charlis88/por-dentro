@@ -1,0 +1,17 @@
+'use strict';
+/* SONIDO: dos grabaciones de motor (bajo y alto) más choques, metal, goma, grava, viento y público. */
+const Sonido=(()=>{
+let AC=null,sal=null,B={},V={},mudo=false,listo=false; const LISTA=['choque1.mp3','choque2.mp3','choque3.mp3','pieza1.mp3','pieza2.mp3','vidrio.mp3','motor-bajo.wav','motor-alto.wav','goma.wav','raspa.wav','grava.wav','viento.wav','publico.wav','aleteo.wav','reventon.mp3','aire.mp3','caucho.mp3','clavos.mp3','madera.mp3','pistola.mp3','charco.mp3','toma.mp3','explota.mp3','onda.mp3','metal1.mp3','metal2.mp3','clin1.mp3','clin2.mp3','clin3.mp3'],crudo={};
+function pedir(){ LISTA.forEach(n=>crudo[n]=fetch('sonidos/'+n).then(r=>r.arrayBuffer()).catch(()=>null)); }
+async function abrir(){ if(AC){ AC.state==='suspended'&&AC.resume(); return; } try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return; } const c=AC.createDynamicsCompressor(); c.threshold.value=-14; c.ratio.value=5; c.attack.value=.002; c.release.value=.18; sal=AC.createGain(); sal.gain.value=mudo?0:.85; sal.connect(c).connect(AC.destination); AC.resume();
+  await Promise.all(LISTA.map(async n=>{ const a=await crudo[n]; if(a) try{ B[n.split('.')[0]]=await new Promise((r,x)=>AC.decodeAudioData(a,r,x)); }catch(e){} }));
+  for(const [n,b] of [['bajo','motor-bajo'],['alto','motor-alto'],['goma','goma'],['raspa','raspa'],['grava','grava'],['viento','viento'],['publico','publico'],['aleteo','aleteo'],['rin','raspa'],['r0','motor-alto'],['r1','motor-alto'],['r2','motor-alto']]) if(B[b]){ const s=AC.createBufferSource(),g=AC.createGain(),p=AC.createStereoPanner?AC.createStereoPanner():null; s.buffer=B[b]; s.loop=true; g.gain.value=0; s.connect(g); if(p){ g.connect(p); p.connect(sal); } else g.connect(sal); s.start(0,Math.random()*s.buffer.duration); V[n]={s,g,p}; } listo=true; }
+const pon=(n,g,r,p)=>{ const v=V[n]; if(!v) return; const t=AC.currentTime; v.g.gain.setTargetAtTime(g,t,.05); if(r) v.s.playbackRate.setTargetAtTime(r,t,.04); if(p!==undefined&&v.p) v.p.pan.setTargetAtTime(p,t,.06); };
+const toca=(n,g=1,r=1,p=0)=>{ if(!listo||!B[n]||g<.02) return; const s=AC.createBufferSource(),q=AC.createGain(); s.buffer=B[n]; s.playbackRate.value=r*(.92+Math.random()*.16); q.gain.value=Math.min(1.5,g); s.connect(q); if(AC.createStereoPanner){ const k=AC.createStereoPanner(); k.pan.value=Math.max(-.9,Math.min(.9,p)); q.connect(k); k.connect(sal); } else q.connect(sal); s.start(); };
+/* piezas, tuercas y metales que caen: suenan pocos a la vez, y mientras más hay, más bajito cada uno */
+let car=0,esp=0; const reloj=dt=>{ car*=Math.exp(-dt/.75); esp-=dt; }; const monton=(n,g=1,r=1,p=0)=>{ if(esp>0||car>2.1) return false; const k=g*.50/(1+1.1*car); esp=.07+.05*car; car+=.45+.5*g; if(k<.03) return false; S.toca(n,k,r,p); return true; };
+const pito=(f,d)=>{ if(!AC) return; const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(); o.frequency.value=f; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.22,t+.008); g.gain.setValueAtTime(.22,t+d*.7); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g).connect(sal); o.start(t); o.stop(t+d+.02); };
+// cuando el amigo habla, el juego suena más bajito para que se le entienda
+let bajo=false; const nivel=t=>{ if(sal) sal.gain.setTargetAtTime(mudo?0:bajo?.34:.85,AC.currentTime,t); };
+const S={pedir,abrir,pon,toca,pito,monton,reloj,callar(v){ mudo=v; nivel(.02); },baja(v){ bajo=v; nivel(v?.05:.25); },get ctx(){return AC},dormir(v){ if(AC) v?AC.suspend():AC.resume(); },get mudo(){return mudo}}; return S;
+})();
