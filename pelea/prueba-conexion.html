@@ -1,9 +1,0 @@
-<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Prueba de conexión</title><body><h1>Prueba de conexión</h1><ul id="l"></ul><script src="lib/peerjs.min.js"></script><script src="src/red.js"></script><script>
-const di=t=>{const e=document.createElement('li');e.textContent=t;l.append(e)};di('WebGL: '+!!document.createElement('canvas').getContext('webgl2'));
-const t0=performance.now(),s=()=>((performance.now()-t0)/1000).toFixed(1)+' s';
-// 1: ¿responde el servicio que presenta a los teléfonos? el juego crea la pelea y aquí mismo entra otro
-Red.al.estado=(e,x)=>{di('juego: '+e+' '+(x||'')+' '+s());if(e==='codigo'){const p=new Peer({debug:0});p.on('error',e=>di('amigo error: '+e.type));p.on('open',()=>{const c=p.connect('pelea-carros-robot-v1-'+x,{reliable:true,serialization:'raw'});c.on('open',()=>{di('amigo conectado '+s());const r=c.peerConnection.createDataChannel('rapido',{negotiated:true,id:77,ordered:false,maxRetransmits:0});r.onopen=()=>{di('camino rápido abierto '+s());setTimeout(()=>r.send(new Int16Array([1,2,3]).buffer),300)};c.on('data',d=>di('amigo recibió: '+d));c.send('{"k":"hola"}')})})}};
-Red.al.abierto=a=>{di('juego: conectado '+s());Red.seguro({k:'prueba'})};Red.al.mensaje=o=>di('juego recibió: '+JSON.stringify(o));Red.al.rapido=b=>di('juego recibió por el camino rápido: '+new Int16Array(b).join(','));Red.crear();
-// 2: ¿funciona el servidor del medio, para redes difíciles?
-(async()=>{const c=new RTCPeerConnection({...peerjs.util.defaultConfig,iceTransportPolicy:'relay'});let n=0;c.onicecandidate=e=>{if(e.candidate&&e.candidate.candidate)n++;};c.onicecandidateerror=e=>di('puente error '+e.errorCode+' '+e.url);c.createDataChannel('x');await c.setLocalDescription(await c.createOffer());setTimeout(()=>di('puentes disponibles: '+n),12000)})();
-</script></body></html>
