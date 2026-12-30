@@ -11,5 +11,7 @@ const toca=(n,g=1,r=1,p=0)=>{ if(!listo||!B[n]||g<.02) return; const s=AC.create
 /* piezas, tuercas y metales que caen: suenan pocos a la vez, y mientras más hay, más bajito cada uno */
 let car=0,esp=0; const reloj=dt=>{ car*=Math.exp(-dt/.75); esp-=dt; }; const monton=(n,g=1,r=1,p=0)=>{ if(esp>0||car>2.1) return false; const k=g*.50/(1+1.1*car); esp=.07+.05*car; car+=.45+.5*g; if(k<.03) return false; S.toca(n,k,r,p); return true; };
 const pito=(f,d)=>{ if(!AC) return; const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(); o.frequency.value=f; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.22,t+.008); g.gain.setValueAtTime(.22,t+d*.7); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g).connect(sal); o.start(t); o.stop(t+d+.02); };
-const S={pedir,abrir,pon,toca,pito,monton,reloj,callar(v){ mudo=v; if(sal) sal.gain.setTargetAtTime(v?0:.85,AC.currentTime,.02); },dormir(v){ if(AC) v?AC.suspend():AC.resume(); },get mudo(){return mudo}}; return S;
+// cuando el amigo habla, el juego suena más bajito para que se le entienda
+let bajo=false; const nivel=t=>{ if(sal) sal.gain.setTargetAtTime(mudo?0:bajo?.34:.85,AC.currentTime,t); };
+const S={pedir,abrir,pon,toca,pito,monton,reloj,callar(v){ mudo=v; nivel(.02); },baja(v){ bajo=v; nivel(v?.05:.25); },get ctx(){return AC},dormir(v){ if(AC) v?AC.suspend():AC.resume(); },get mudo(){return mudo}}; return S;
 })();
