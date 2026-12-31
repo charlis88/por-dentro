@@ -45,7 +45,7 @@ const _a=new M4(),_q=new Q(),_e=new THREE.Euler(),_y=V(0,1,0),_z=V(0,0,1);
 function armar(R){ const F=R.F,J=R.J,E=R.esq; for(const k in R.pz){ const p=R.pz[k]; if(p.puesta===false) continue; _a.multiplyMatrices(F[p.h],p.loc).decompose(p.g.position,p.g.quaternion,p.g.scale); if(p.fl) p.g.quaternion.multiply(_q.setFromEuler(_e.set(p.fl.x,p.fl.y,p.fl.z))); p.f=true; }
   const pon=(o,p,q)=>{ o.position.copy(p); o.quaternion.copy(q); }; pon(E.pelvis,J.cad,J.qc); pon(E.torso,J.base,J.qp);
   for(const l of ['D','I']){ pon(E['bra'+l],J['H'+l],J['qB'+l]); pon(E['cod'+l],J['C'+l],J['qA'+l]); pon(E['mus'+l],J['A'+l],J['qM'+l]); pon(E['can'+l],J['K'+l],J['qT'+l]); const m=E['man'+l]; m.cerrar(R.pose.c); pon(m,J['M'+l],J['qA'+l]); const mu=R.muneca&&!(R.soloI&&l==='D'&&R.est!=='bola')?R.muneca:0; if(mu) m.quaternion.multiply(_q.setFromAxisAngle(_z,mu*1.35)); m.quaternion.multiply(_q.setFromAxisAngle(_y,m.gira*(1-mu))); }
-  R.cab.position.copy(J.cabeza); R.cab.quaternion.copy(J.qh); R.cab.scale.setScalar(1.98);
+  Quema.rueda(R); R.cab.position.copy(J.cabeza); R.cab.quaternion.copy(J.qh); R.cab.scale.setScalar(1.98);
   const lo=R.ojos,i=R.luz.intensity; R.far.color.setRGB(1,.86,.62).multiplyScalar(Math.min(2.4,.18+.32*i)); R.visorV.material.emissive.setRGB(.22,.085,.006).multiplyScalar(.25+.75*lo); }
 return {cargar,crear,armar,DE,get listo(){return !!G}};
 })();
