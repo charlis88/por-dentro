@@ -75,4 +75,7 @@ if __name__=='__main__':
     c=s.camera; b=c.location.copy()
     for f in range(N): t=f/FPS-1.70; k=math.exp(-7*t)*.10 if t>0 else 0; c.location=b+V((0,0,k*math.sin(t*46))); c.keyframe_insert('location',frame=f)
     import time
-    for f in cu: t=time.time(); s.frame_set(f); s.render.filepath=f'{sal}/{f:03d}.png'; s.render.image_settings.file_format='PNG'; bpy.ops.render.render(write_still=True); print('cuadro',f,round(time.time()-t,1),flush=True)
+    import os
+    for f in cu:
+        if os.path.exists(f'{sal}/{f:03d}.png'): continue
+        t=time.time(); s.frame_set(f); s.render.filepath=f'{sal}/{f:03d}.png'; s.render.image_settings.file_format='PNG'; bpy.ops.render.render(write_still=True); print('cuadro',f,round(time.time()-t,1),flush=True)
