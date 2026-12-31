@@ -4,7 +4,7 @@ const Quema=(()=>{
 const V3=THREE.Vector3,Q=THREE.Quaternion,V=(x,y,z)=>new V3(x,y,z),{lim,suave}=Pista,az=v=>(Math.random()-.5)*2*v;
 const SACA=.62,MAX=3.2,CARGA=14,RAD=.455; let halo=null,ev_=()=>{};
 const LL=['rueda3','rueda2','rueda1','rueda0'],llanta=R=>LL.find(k=>R.pz[k]&&R.pz[k].puesta!==false);
-const lista=R=>!!R.tru&&(R.qE===undefined||R.qE>=100)&&!!llanta(R);
+const lista=R=>!!(R.mod==='mustang')&&(R.qE===undefined||R.qE>=100)&&!!llanta(R);
 const abajo=o=>!o.ko&&o.alto<.3&&(o.est==='suelo'||o.est==='cayendo'&&o.phi>1.15);
 const puede=(R,o)=>lista(R)&&R.est==='libre'&&!R.cosa&&!R.ko&&R.alto<.1&&abajo(o)&&Luchador.dist(R,o)<7&&!Luchador.modo.lado;
 function iniciar(E){ halo=new THREE.Sprite(new THREE.SpriteMaterial({map:Pista.lz(64,64,(c,w,h)=>{ const r=c.createRadialGradient(32,32,1,32,32,31); r.addColorStop(0,'#fff'); r.addColorStop(.25,'#b8b8b8'); r.addColorStop(.6,'#2c2c2c'); r.addColorStop(1,'#000'); c.fillStyle=r; c.fillRect(0,0,w,h); },false),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false,color:0})); halo.visible=false; halo.renderOrder=9; E.add(halo); }
@@ -28,7 +28,7 @@ function mover(R,dt,ev,me){ ev_=ev; const p=R.qu,o=p.o,c=pecho(o),r={vx:0,vz:0,h
   else { p.rpm=Math.max(0,p.rpm-dt*3); if(p.toma){ p.m=Math.max(0,p.m-dt*3.6); if(p.m<=0){ p.toma=false; ev({t:'quemaPone',R,p:R.pz[p.k].g.getWorldPosition(V(0,0,0))}); } } const k=1-suave(.10,.42,p.t); r.me=mez(me,{...COGE,mD:[-.75,2.3,-.35],mI:[-.75,2.3,.35]},k); if(p.t>.44&&!p.toma){ o.sacude=0; if(p.cal<.25) R.qE=75; R.est='libre'; R.te=0; R.qu=null; } }
   if(p.f>=1&&p.f<3) p.W.lerp(_w,1); return r; }
 /* si algo lo interrumpe, la rueda vuelve a su sitio */
-function cuida(R,dt){ if(R.tru&&R.est!=='quema'){ if(R.qu){ R.qu.o.sacude=0; R.qu=null; } R.qE=Math.min(100,(R.qE===undefined?100:R.qE)+dt*100/CARGA); } }
+function cuida(R,dt){ if((R.mod==='mustang')&&R.est!=='quema'){ if(R.qu){ R.qu.o.sacude=0; R.qu=null; } R.qE=Math.min(100,(R.qE===undefined?100:R.qE)+dt*100/CARGA); } }
 /* la rueda va entre las dos manos y gira */
 const _a=V(0,0,0),_b=V(0,0,0),_q=new Q(),_q2=new Q(),_z=V(0,0,1); function rueda(R){ const p=R.qu; if(!p||!p.toma&&!(p.m>0)) return; const z=R.pz[p.k],J=R.J; if(z.puesta===false) return; const e=suave(0,1,p.m); _a.copy(J.MD).add(J.MI).multiplyScalar(.5); _b.copy(J.MI).sub(J.MD).normalize(); _q.setFromUnitVectors(_z,_b).multiply(_q2.setFromAxisAngle(_z,p.an)); z.g.position.lerp(_a,e); z.g.quaternion.slerp(_q,e); z.g.scale.setScalar(1+.18*e); }
 /* humo, chispas y brillo: se llama una vez por cuadro */

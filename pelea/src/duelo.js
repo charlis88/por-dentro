@@ -2,7 +2,7 @@
 /* DUELO: lo que se mandan los dos teléfonos. Un teléfono (el que creó la pelea) decide todo: golpes, energía y cosas que vuelan.
    El otro mueve su robot al instante y va dibujando lo que decidió el primero, con un retraso muy corto para que se vea parejo. */
 const Duelo=(()=>{
-const V=(x,y,z)=>new THREE.Vector3(x,y,z),EST=['libre','ataque','golpeado','cayendo','suelo','parando','mareado','picada','cometa','clavado','agarra','lanza','gana','espera','teatro','preso','bola'],ATQ=['recto','cuerpo','gancho','patada','super','cruzado','volado','martillo','reves','baja','alta','giratoria','voladora','barrida'];
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),EST=['libre','ataque','golpeado','cayendo','suelo','parando','mareado','picada','cometa','clavado','agarra','lanza','gana','espera','teatro','preso','bola','quema','poder','pierna'],ATQ=['recto','cuerpo','gancho','patada','super','cruzado','volado','martillo','reves','baja','alta','giratoria','voladora','barrida'];
 const giro=a=>Math.atan2(Math.sin(a),Math.cos(a)),K=250,V3S=['cad','gc','gp','gh','mD','mI'];
 /* ---------- la foto de un robot: 57 números ---------- */
 const N=60,FIJO=new Set([0,45,50,54]),ANG=new Set([4,10]);
