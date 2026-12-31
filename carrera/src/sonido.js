@@ -1,7 +1,7 @@
 'use strict';
 /* SONIDO: dos grabaciones de motor (bajo y alto) más choques, metal, goma, grava, viento y público. */
 const Sonido=(()=>{
-let AC=null,sal=null,B={},V={},mudo=false,listo=false; const V8=!/formula/.test(location.hash),LISTA=[...(V8?['v8-bajo.wav','v8-alto.wav']:[]),'choque1.mp3','choque2.mp3','choque3.mp3','pieza1.mp3','pieza2.mp3','vidrio.mp3','motor-bajo.wav','motor-alto.wav','goma.wav','raspa.wav','grava.wav','viento.wav','publico.wav','aleteo.wav','reventon.mp3','aire.mp3','caucho.mp3','clavos.mp3','madera.mp3','pistola.mp3','charco.mp3','toma.mp3','explota.mp3','onda.mp3','metal1.mp3','metal2.mp3','clin1.mp3','clin2.mp3','clin3.mp3','servo1.mp3'],crudo={};
+let AC=null,sal=null,B={},V={},mudo=false,listo=false; const V8=!/formula/.test(location.hash),LISTA=[...(V8?['v8-bajo.wav','v8-alto.wav',/^#llegada2/.test(location.hash)?'transforma2.mp3':'transforma.mp3']:[]),'choque1.mp3','choque2.mp3','choque3.mp3','pieza1.mp3','pieza2.mp3','vidrio.mp3','motor-bajo.wav','motor-alto.wav','goma.wav','raspa.wav','grava.wav','viento.wav','publico.wav','aleteo.wav','reventon.mp3','aire.mp3','caucho.mp3','clavos.mp3','madera.mp3','pistola.mp3','charco.mp3','toma.mp3','explota.mp3','onda.mp3','metal1.mp3','metal2.mp3','clin1.mp3','clin2.mp3','clin3.mp3','servo1.mp3'],crudo={};
 function pedir(){ LISTA.forEach(n=>crudo[n]=fetch('sonidos/'+n).then(r=>r.arrayBuffer()).catch(()=>null)); }
 async function abrir(){ if(AC){ AC.state==='suspended'&&AC.resume(); return; } try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return; } const c=AC.createDynamicsCompressor(); c.threshold.value=-14; c.ratio.value=5; c.attack.value=.002; c.release.value=.18; sal=AC.createGain(); sal.gain.value=mudo?0:.85; sal.connect(c).connect(AC.destination); AC.resume();
   await Promise.all(LISTA.map(async n=>{ const a=await crudo[n]; if(a) try{ B[n.split('.')[0]]=await new Promise((r,x)=>AC.decodeAudioData(a,r,x)); }catch(e){} }));
@@ -13,5 +13,7 @@ let car=0,esp=0; const reloj=dt=>{ car*=Math.exp(-dt/.75); esp-=dt; }; const mon
 const pito=(f,d)=>{ if(!AC) return; const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(); o.frequency.value=f; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.22,t+.008); g.gain.setValueAtTime(.22,t+d*.7); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g).connect(sal); o.start(t); o.stop(t+d+.02); };
 // cuando el amigo habla, el juego suena más bajito para que se le entienda
 let bajo=false; const nivel=t=>{ if(sal) sal.gain.setTargetAtTime(mudo?0:bajo?.34:.85,AC.currentTime,t); };
-const S={pedir,abrir,pon,toca,pito,monton,reloj,callar(v){ mudo=v; nivel(.02); },baja(v){ bajo=v; nivel(v?.05:.25); },get ctx(){return AC},dormir(v){ if(AC) v?AC.suspend():AC.resume(); },get mudo(){return mudo}}; return S;
+// un sonido largo que se puede bajar poco a poco (la transformación)
+const larga=(n,g=1)=>{ if(!AC||!B[n]) return null; const s=AC.createBufferSource(),q=AC.createGain(); s.buffer=B[n]; q.gain.value=g; s.connect(q).connect(sal); s.start(); return {baja(t){ const a=AC.currentTime; q.gain.setTargetAtTime(0,a,t/2); s.stop(a+t*3); }}; };
+const S={pedir,larga,abrir,pon,toca,pito,monton,reloj,callar(v){ mudo=v; nivel(.02); },baja(v){ bajo=v; nivel(v?.05:.25); },get ctx(){return AC},dormir(v){ if(AC) v?AC.suspend():AC.resume(); },get mudo(){return mudo}}; return S;
 })();
