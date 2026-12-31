@@ -21,7 +21,7 @@ function aflojadas(R,dt){ for(const k in R.pz){ const f=R.pz[k].fl; if(!f||!R.pz
 function soltar(R,k,v,s){ const p=R.pz[k]; if(!p.puesta) return; p.puesta=false; const o=p.o; o.updateWorldMatrix(true,false); const g=o.geometry; g.computeBoundingBox(); const z=g.boundingBox.getSize(V(0,0,0)),q=new Q(),e=V(0,0,0),c=V(0,0,0); o.matrixWorld.decompose(c,q,e); o.removeFromParent(); o.position.copy(c); o.quaternion.copy(q); o.scale.copy(e); const w=p.esR; Efectos.echar({malla:o,n:k,rueda:w,R:(p.radio||.36)*e.x,medio:[z.x/2*e.x,z.y/2*e.y,z.z/2*e.z]},v,V(az(7),az(5),az(7)),s,.34); }
 
 /* ---------- mangueras: van de un hueso a otro; rotas, dan latigazos y botan líquido ---------- */
-const LIQ={aceite:[.095,.036,.005],gasolina:[.50,.20,.02],agua:[.16,.34,.24]};
+const LIQ={aceite:[.095,.036,.005],gasolina:[.50,.20,.02],agua:[.16,.34,.24],acido:[.16,.75,.02]};
 const DEF=[ // nombre, zona, líquido, hueso A, punto A, hueso B, punto B, cuánto sobresale
  ['cuello','cabeza','aceite','pecho',[-.12,3.42,.22],'cabezal',[-.02,-.20,.13],[-.10,.02,.18]],
  ['pecho','pecho','agua','pecho',[-.36,3.30,-.10],'pecho',[-.20,3.28,-.62],[-.22,.10,-.05]],
@@ -44,7 +44,7 @@ function moverMangueras(R,dt,piso){ for(const m of R.man){ if(!m.o.visible) cont
 function romper(R,m){ if(m.rota) return; m.rota=true; let l=0; for(let i=1;i<NN;i++) l+=m.nodos[i].distanceTo(m.nodos[i-1]); m.lar=l/(NN-1)*.92; m.presion=1; m.fa=Math.random()*9; for(let i=0;i<NN;i++) m.ant[i].copy(m.nodos[i]).add(_t.set(az(.03),az(.03),az(.03)).multiplyScalar(i/NN)); for(let i=0;i<26;i++) gota(m.nodos[NN-1],V(az(3),1+Math.random()*2.5,az(3)),m.liq,.008+Math.random()**2*.02); }
 
 /* ---------- gotas y charcos ---------- */
-const CH={aceite:[.006,.005,.004],gasolina:[.045,.032,.02],agua:[.03,.05,.045]}; const NG=1300,G=[]; let mg,ig=0; const charcos=[]; let geoCh,texCh;
+const CH={aceite:[.006,.005,.004],gasolina:[.045,.032,.02],agua:[.03,.05,.045],acido:[.10,.42,.012]}; const NG=1300,G=[]; let mg,ig=0; const charcos=[]; let geoCh,texCh;
 function gota(p,v,l,r){ const g=G[ig]; g.viva=true; g.p.copy(p); g.v.copy(v); g.l=l; g.r=r; g.t=0; ig=(ig+1)%NG; vg=true; }
 const matCharco=l=>new THREE.MeshPhysicalMaterial({color:new THREE.Color().fromArray(CH[l]),alphaMap:texCh[Math.random()*texCh.length|0],transparent:true,opacity:l==='aceite'?.94:l==='agua'?.42:.66,iridescence:l==='gasolina'?1:l==='aceite'?.35:0,iridescenceIOR:1.7,iridescenceThicknessRange:[260,260+Math.random()*260],roughness:.09,metalness:0,clearcoat:.5,clearcoatRoughness:.05,envMapIntensity:l==='aceite'?.42:.75,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
 function muestras(E){ return Object.keys(CH).map(l=>{ const o=new THREE.Mesh(geoCh,matCharco(l)); o.receiveShadow=true; o.visible=false; E.add(o); return o; }); }
