@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Alacrán en mi casa</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:ital,wght@0,600;1,800&display=swap">
+<script type="module" src="https://unpkg.com/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+<style>
+:root{color-scheme:dark;--verde:#a6e22a;--hueso:#f2f3ee}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#39403e;color:var(--hueso);font:600 18px/1.3 "Saira Condensed","Arial Narrow",Arial,sans-serif;overflow:hidden}
+body{display:grid;grid-template-rows:auto 1fr auto;padding:max(12px,env(safe-area-inset-top)) 0 max(16px,env(safe-area-inset-bottom));background:linear-gradient(#1b2120,#4a5452 60%,#2a302e)}
+header{display:flex;justify-content:space-between;align-items:center;padding:0 14px;gap:10px}h1{margin:0;font:italic 800 30px/1 "Saira Condensed","Arial Narrow",Arial,sans-serif}
+button,a{font:inherit;color:inherit;border:0;cursor:pointer;text-decoration:none;background:rgba(28,33,30,.8);min-height:46px;padding:0 16px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center}button:active,a:active{transform:scale(.97)}button:focus-visible,a:focus-visible{outline:3px solid var(--verde);outline-offset:2px}.on{background:var(--hueso);color:#14170f}
+model-viewer{width:100%;height:100%;--poster-color:transparent;background:transparent;--progress-bar-color:#a6e22a}
+#abajo{display:grid;gap:10px;padding:0 14px;max-width:520px;width:100%;margin:0 auto}#tam{display:grid;grid-template-columns:1fr 1fr;gap:8px}#ver{background:var(--verde);color:#12160a;min-height:56px;font-size:21px}#ver[disabled]{opacity:.45}#st{min-height:3.9em;text-align:center;text-wrap:balance}
+</style></head><body>
+<header><h1>Alacrán en mi casa</h1><a href="alacran.html">Volver</a></header>
+<model-viewer id="mv" alt="El robot Alacrán" ar ar-modes="webxr quick-look" ar-scale="fixed" ar-placement="floor" camera-controls autoplay camera-orbit="25deg 80deg auto" shadow-intensity="1.1" exposure="1.15" environment-image="neutral" touch-action="none" interaction-prompt="none"><span slot="ar-button"></span></model-viewer>
+<div id="abajo"><div id="tam"><button data-m=".30" class="on">Juguete, 30 cm</button><button data-m="2">Grande, 2 metros</button></div><button id="ver" disabled>Abrir la cámara</button><div id="st">Cargando el robot…</div></div>
+<script>
+const mv=document.getElementById('mv'),st=document.getElementById('st'),ver=document.getElementById('ver'),ALTO=5.35,app=/; wv\)|FBAN|FBAV|Instagram|WhatsApp|Line\/|Claude/.test(navigator.userAgent); let crudo=null,ant=null;
+/* un solo archivo sirve para los dos tamaños: se le cambia la medida antes de mostrarlo */
+function talla(m){ const d=new DataView(crudo),n=d.getUint32(12,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(crudo,20,n))),k=m/ALTO; J.nodes[J.nodes.length-1].scale=[k,k,k]; let j=new TextEncoder().encode(JSON.stringify(J)); const r=(4-j.length%4)%4,a=new Uint8Array(j.length+r).fill(32); a.set(j); const resto=new Uint8Array(crudo,20+n),h=new DataView(new ArrayBuffer(20)); h.setUint32(0,0x46546C67,true); h.setUint32(4,2,true); h.setUint32(8,20+a.length+resto.length,true); h.setUint32(12,a.length,true); h.setUint32(16,0x4E4F534A,true); ver.disabled=true; const u=URL.createObjectURL(new Blob([h.buffer,a,resto],{type:'model/gltf-binary'})); mv.src=u; if(ant) URL.revokeObjectURL(ant); ant=u; }
+mv.addEventListener('load',()=>{ const ok=mv.canActivateAR&&!app; ver.disabled=!ok; st.textContent=app?'Para usar la cámara, abre esta página en Chrome. Aquí adentro no se puede.':ok?'Toca el botón y dale Permitir a la cámara.':'Aquí lo puedes girar con el dedo. Para la cámara, ábrelo en un teléfono con Chrome.'; });
+mv.addEventListener('error',()=>{ st.textContent='No se pudo mostrar el robot. Cierra la página y ábrela otra vez.'; });
+mv.addEventListener('ar-status',e=>{ const s=e.detail.status; if(s==='session-started') st.textContent='Mueve el teléfono despacio, apuntando al piso o a la mesa.'; if(s==='failed') st.textContent='No se pudo abrir la cámara. Revisa que Chrome tenga permiso de cámara.'; if(s==='not-presenting') st.textContent='Toca el botón para verlo otra vez.'; });
+ver.onclick=()=>mv.activateAR(); document.querySelectorAll('#tam button').forEach(b=>b.onclick=()=>{ if(!crudo) return; document.querySelectorAll('#tam button').forEach(x=>x.classList.toggle('on',x===b)); talla(+b.dataset.m); });
+fetch('modelos/muneco/alacran.glb?v=1798758318').then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }).then(b=>{ crudo=b; talla(.30); }).catch(()=>{ st.textContent='No se pudo cargar. Revisa el internet y vuelve a abrir la página.'; });
+</script></body></html>
