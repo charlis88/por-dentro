@@ -23,5 +23,5 @@ mv.addEventListener('load',()=>{ const ok=mv.canActivateAR&&!app; ver.disabled=!
 mv.addEventListener('error',()=>{ st.textContent='No se pudo mostrar el robot. Cierra la página y ábrela otra vez.'; });
 mv.addEventListener('ar-status',e=>{ const s=e.detail.status; if(s==='session-started') st.textContent='Mueve el teléfono despacio, apuntando al piso o a la mesa.'; if(s==='failed') st.textContent='No se pudo abrir la cámara. Revisa que Chrome tenga permiso de cámara.'; if(s==='not-presenting') st.textContent='Toca el botón para verlo otra vez.'; });
 ver.onclick=()=>mv.activateAR(); document.querySelectorAll('#tam button').forEach(b=>b.onclick=()=>{ if(!crudo) return; document.querySelectorAll('#tam button').forEach(x=>x.classList.toggle('on',x===b)); talla(+b.dataset.m); });
-fetch('modelos/muneco/alacran.glb?v=1798830846').then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }).then(b=>{ crudo=b; talla(.30); }).catch(()=>{ st.textContent='No se pudo cargar. Revisa el internet y vuelve a abrir la página.'; });
+fetch('modelos/muneco/alacran.glb?v=1798832906').then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }).then(b=>{ crudo=b; talla(.30); }).catch(()=>{ st.textContent='No se pudo cargar. Revisa el internet y vuelve a abrir la página.'; });
 </script></body></html>
