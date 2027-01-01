@@ -10,9 +10,11 @@ const LISTA=[
  {n:'rayo',t:'Rayo de energía',c:'EET',d:'Junta energía en las manos y dispara'},
  {n:'remolino',t:'Remolino',c:'KEP',d:'Lo agarra, le da vueltas y lo suelta'},
  {n:'desarme',t:'Desarme total',c:'PKPK',d:'Golpes tan rápidos que se le caen las piezas'}];
+/* además, cada carro puede tener uno que es solo suyo (propios.js): sale siempre con la misma combinación */
+const CLAVE='TTP'; let MIAS={},limpia2=null; const propio=mod=>MIAS[mod]||null,de=mod=>MIAS[mod]?[MIAS[mod],...LISTA]:LISTA,busca=n=>LISTA.find(f=>f.n===n)||Object.values(MIAS).find(f=>f.n===n); const registra=(o,l)=>{ MIAS=o; limpia2=l; };
 const LARGO=Math.max(...LISTA.map(f=>f.c.length));
 // ¿lo que va apretando termina una combinación, puede ser el comienzo de una, o ya no sirve?
-const leer=s=>LISTA.find(f=>f.c===s)||(LISTA.some(f=>f.c.startsWith(s))?'sigue':null);
+const leer=(s,mod)=>{ const L=de(mod); return L.find(f=>f.c===s)||(L.some(f=>f.c.startsWith(s))?'sigue':null); };
 const guardados=()=>{ try{ return JSON.parse(localStorage.getItem('pelea-secretos')||'[]'); }catch(_){ return guardados.m||[]; } },anotar=n=>{ const g=guardados(); if(!g.includes(n)) g.push(n); guardados.m=g; try{ localStorage.setItem('pelea-secretos',JSON.stringify(g)); }catch(_){} };
 
 /* ================= lo que se ve: bola de energía, rayo y fuegos artificiales ================= */
@@ -20,7 +22,7 @@ const RU='float h2(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*45758.5);}f
 let bola,rayo,brillo,luz,cu,viento; const NC=1000,CO=4,CU=[]; let ic=0;
 const aditivo=(u,vs,fs)=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{t:Pista.reloj,a:{value:0},...u},vertexShader:vs,fragmentShader:RU+fs});
 const placa='uniform float T;varying vec2 q;void main(){q=position.xy;vec4 b=modelViewMatrix*vec4(0.,0.,0.,1.);b.xy+=position.xy*T;gl_Position=projectionMatrix*b;}';
-function iniciar(E){ const pl=new THREE.PlaneGeometry(2,2);
+function iniciar(E){ esc_=E; const pl=new THREE.PlaneGeometry(2,2);
   bola=new THREE.Mesh(pl,aditivo({T:{value:1}},placa,'uniform float t,a;varying vec2 q;void main(){float d=length(q),g=atan(q.y,q.x);float n=ru(vec2(g*3.+t*6.,d*4.-t*7.))*.6+ru(vec2(g*8.-t*9.,d*9.))*.4;float nu=exp(-d*d*34.)*3.4;float ha=exp(-d*3.6)*1.1*(.6+.8*n);float ra=pow(max(0.,1.-abs(fract(g*1.114+n*.5+t*.7)-.5)*7.),2.)*exp(-d*4.2)*2.2;float b=smoothstep(1.,.6,d);gl_FragColor=vec4((vec3(1.,.98,.92)*nu+vec3(.25,.72,1.35)*(ha+ra))*a*b,1.);}'));
   brillo=new THREE.Mesh(pl,aditivo({T:{value:1}},placa,'uniform float t,a;varying vec2 q;void main(){float d=length(q);float n=ru(q*5.+t*5.);float k=exp(-d*d*7.)*(.7+.6*n);gl_FragColor=vec4(mix(vec3(1.7,.35,.05),vec3(2.6,1.7,.8),k)*k*a*smoothstep(1.,.7,d),1.);}'));
   const g=new THREE.CylinderGeometry(1,1,1,28,1,true); g.rotateZ(-Math.PI/2); g.translate(.5,0,0);
@@ -36,7 +38,7 @@ function cohete(p,n,v,c){ cu.visible=true; for(let i=0;i<n;i++){ const o=CU[ic];
 function pasoCu(dt){ if(!cu||!cu.visible) return; let hay=false; const P=cu.geometry.attributes.position,C=cu.geometry.attributes.color,K=cu.geometry.attributes.k; for(let i=0;i<NC;i++){ const o=CU[i]; if(o.t>=o.d){ for(let j=0;j<CO;j++) K.array[i*CO+j]=0; continue; } hay=true; o.t+=dt; const e=lim(o.t/o.d,0,1); o.v.multiplyScalar(Math.exp(-dt*1.7)); o.v.y-=3.4*dt; o.p.addScaledVector(o.v,dt); const br=(1-e)**.9*(e>.55&&Math.random()<.35?.15:1.3); for(let j=0;j<CO;j++){ const q=i*CO+j,h=j*.030*(1+e); P.setXYZ(q,o.p.x-o.v.x*h,o.p.y-o.v.y*h,o.p.z-o.v.z*h); C.setXYZ(q,...o.c); K.array[q]=br*(1-j/CO)**1.6; } } P.needsUpdate=C.needsUpdate=K.needsUpdate=true; if(!hay) cu.visible=false; }
 
 /* ================= el director ================= */
-let G=null,H=null; const toma={on:false,p:V(0,0,0),m:V(0,0,0),f:42,k:5}; const _a=V(0,0,0),_b=V(0,0,0),_c=V(0,0,0);
+let G=null,H=null,esc_=null; const toma={on:false,p:V(0,0,0),m:V(0,0,0),f:42,k:5}; const _a=V(0,0,0),_b=V(0,0,0),_c=V(0,0,0);
 const M=(u,w,y,o=V(0,0,0))=>Luchador.enMundo(u,w,y,o);
 function camara(pu,pw,py,mu,mw,my,f,k,corta){ toma.on=true; M(pu,pw,py,toma.p); M(mu,mw,my,toma.m); toma.f=f; toma.k=k; if(corta) toma.corta=true; }
 // de qué lado hay más espacio para poner la cámara mirando de costado
@@ -54,7 +56,7 @@ const POSE={ junta:{cad:[.10,-.46,0],gp:[0,0,.10],gc:[0,0,.04],gh:[0,0,.10],mD:[
 const FLOJO={cad:[0,0,0],gc:[0,0,0],gp:[0,.12,.20],gh:[.1,.1,.35],mD:[-.55,3.75,-1.05],mI:[-.45,3.55,1.15],c:.15},ESTIRA={cad:[0,0,0],gc:[0,0,0],gp:[0,0,-.12],gh:[0,0,-.25],mD:[.15,4.55,-.75],mI:[.15,4.55,.75],c:.1};
 const ir=(q,h,v)=>{ q.mx=Math.cos(h)*v; q.mz=Math.sin(h)*v; };
 const irA=(g,u,w)=>{ const a=u-g.u,b=w-g.w,d=Math.hypot(a,b); if(d>.35) ir(g.quiere,Math.atan2(b,a),lim(d/2,.45,1)); return d; };
-function paso(dt){ const {g,p}=G,q=g.quiere; G.t+=dt; G.tf+=dt; g.gas=100; g.seco=false; g.picT=0; q.mx=q.mz=0; q.def=q.sube=q.salta=false; const D=Luchador.dist(g,p),a=Luchador.rumbo(g,p); if(G.t>13){ H.explota(p); return; } ({meteoro,canon,espacio,rayo:elRayo,remolino,desarme,simple})[G.n](dt,g,p,q,D,a); }
+function paso(dt){ const {g,p}=G,q=g.quiere; G.t+=dt; G.tf+=dt; g.gas=100; g.seco=false; g.picT=0; q.mx=q.mz=0; q.def=q.sube=q.salta=false; const D=Luchador.dist(g,p),a=Luchador.rumbo(g,p); if(G.t>15){ H.explota(p); return; } const mia=MIAS[g.mod]; if(mia&&mia.n===G.n){ mia.paso(dt,g,p,q,D,a); return; } ({meteoro,canon,espacio,rayo:elRayo,remolino,desarme,simple})[G.n](dt,g,p,q,D,a); }
 
 function meteoro(dt,g,p,q,D,a){ if(g.est==='libre'&&g.alto<.05){ if(D<4.6&&G.t<2.2) ir(q,a+Math.PI,1); else if(D>8.5) ir(q,a,1); else q.salta=true; } q.sube=true; if(g.alto>.3&&D<4) ir(q,a+Math.PI,.5); if(g.alto>4.55&&g.prop>.8) Luchador.picar(g); }
 function simple(dt,g,p,q,D,a){ if(D>2.7) ir(q,a,D>5?1:.7); else if(g.est==='libre'){ g.poder=100; if(Luchador.atacar(g,'gancho')) g.ataque.seguro=true; } }
@@ -92,7 +94,7 @@ function desarme(dt,g,p,q,D,a){ if(G.f===0){ if(D>2.5) ir(q,a,D>5?1:.7); else if
   else { const e=G.tf; teatro(g,POSE.mira,{vel:7}); camara(G.k.u,G.k.w,2.0,p.u,p.w,2.0,40,3); for(const n of ['gpx','gpz','ghz','cx']) Luchador.imp(p,n,az(7)*dt*30); if(Math.random()<dt*20) Efectos.chispas(Luchador.zona(p,['pecho','barriga','cabeza'][Math.random()*3|0],_a),V(0,1,0),5,3); if(Math.random()<dt*8) H.toca('corto',.35,.8+Math.random()*.5); if(e>.85){ toma.dura=2.2; H.explota(p,{desarma:true}); g.est='libre'; } } }
 
 const PZ=['tapaD','tapaI','alaD','pontonD','narizD','rueda3','pontonI','narizI','aleron','alaI','rueda2','cabina','cola','motor','rueda0','zaga','rueda1','pisoFD','pisoFI','piso'];
-function pieza(p,n,d){ for(const k of PZ){ if(n<=0) break; const o=p.pz[k]; if(!o||!o.puesta) continue; n--; const v=(d||V(az(3),0,az(3))).clone().multiplyScalar(2.4+Math.random()*2.2).add(V(az(2.2),2.8+Math.random()*2.6,az(2.2))); Danos.soltar(p,k,v,H.S0+p.u); H.toca(Math.random()<.5?'pieza1':'pieza2',.7,.8+Math.random()*.4); } }
+function pieza(p,n,d,L=PZ){ for(const k of L){ if(n<=0) break; const o=p.pz[k]; if(!o||!o.puesta) continue; n--; const v=(d||V(az(3),0,az(3))).clone().multiplyScalar(2.4+Math.random()*2.2).add(V(az(2.2),2.8+Math.random()*2.6,az(2.2))); Danos.soltar(p,k,v,H.S0+p.u); H.toca(Math.random()<.5?'pieza1':'pieza2',.7,.8+Math.random()*.4); } }
 function estela(c,ult,dt){ if(dt<.006){ ult.copy(c); return; } const L=ult.distanceTo(c),n=Math.min(14,Math.ceil(L/.26)); for(let i=0;i<n;i++){ const p=ult.clone().lerp(c,i/n); Efectos.humo(p.clone().add(V(az(.3),az(.3),az(.3))),V(az(.6),az(.6),az(.6)),{tam:.40,crece:-.2,vida:.30,a:.45,color:[1,.36,.06],sube:.3}); if(i%2) Efectos.humo(p,V(az(.5),az(.5),az(.5)),{tam:.32,crece:1.4,vida:1.3,a:.20,color:[.24,.23,.22],sube:.4}); } Efectos.chispas(c,V(az(2),1,az(2)),3,3); ult.copy(c); }
 // el golpe llegó: devuelve true si la escena sigue por su cuenta
 function golpe(e){ if(!G) return false; const {p,g}=G,h=Luchador.hacia(g,p,V(0,0,0)); 
@@ -103,8 +105,8 @@ function golpe(e){ if(!G) return false; const {p,g}=G,h=Luchador.hacia(g,p,V(0,0
 const _xz=p=>{ M(p.u,p.w,0,_a); return [_a.x,_a.z]; };
 function golpazo(p,d,F=.85){ Efectos.chispas(p,d.clone().multiplyScalar(6),170,11); Danos.tornillos(p,V(0,3,0),26); H.toca('metal3',1.3,.7); H.toca('onda',1,1.1); H.para(.14); H.lento(.5); H.sac(.9); H.vib(170); Estallido.onda(p,.6,.5); Energia.fogonazo(p,8,7); Ambiente.onda(p,F); }
 // después de la explosión: los cohetes de colores
-function despues(dt,tE){ pasoCu(dt); if(!G) return; if(toma.dura>0){ toma.dura-=dt; if(toma.dura<=0) toma.on=false; } if(G.n==='espacio'&&G.f===3){ G.s=(G.s||0)-dt; if(G.n1<9&&G.s<=0){ G.s=.13+Math.random()*.16; const k=G.n1++,c=G.p0.clone().add(k?V(az(13),az(9)+1,az(13)):V(0,0,0)),col=COL[(k*2+(k/3|0))%6]; cohete(c,k?85:150,k?11+Math.random()*5:19,col); H.toca('cuetes',.75,.8+Math.random()*.4); Energia.fogonazo(c,5,6); } } }
+function despues(dt,tE){ pasoCu(dt); if(!G) return; if(toma.dura>0){ toma.dura-=dt; if(toma.dura<=0) toma.on=false; } { const mia=MIAS[G.g.mod]; if(mia&&mia.n===G.n&&mia.despues&&G.p.hecho) mia.despues(dt,G.p); } if(G.n==='espacio'&&G.f===3){ G.s=(G.s||0)-dt; if(G.n1<9&&G.s<=0){ G.s=.13+Math.random()*.16; const k=G.n1++,c=G.p0.clone().add(k?V(az(13),az(9)+1,az(13)):V(0,0,0)),col=COL[(k*2+(k/3|0))%6]; cohete(c,k?85:150,k?11+Math.random()*5:19,col); H.toca('cuetes',.75,.8+Math.random()*.4); Energia.fogonazo(c,5,6); } } }
 function apaga(){ for(const o of [bola,brillo,rayo,viento]) if(o) o.visible=false; }
-function limpiar(){ G=null; toma.on=false; toma.dura=0; apaga(); if(cu){ CU.forEach(c=>c.t=9); cu.visible=false; cu.geometry.attributes.k.array.fill(0); cu.geometry.attributes.k.needsUpdate=true; } }
-return {LISTA,BOT,LARGO,leer,guardados,anotar,iniciar,empezar,paso,golpe,despues,limpiar,apaga,toma,get g(){return G}};
+function limpiar(){ if(limpia2) limpia2(); G=null; toma.on=false; toma.dura=0; apaga(); if(cu){ CU.forEach(c=>c.t=9); cu.visible=false; cu.geometry.attributes.k.array.fill(0); cu.geometry.attributes.k.needsUpdate=true; } }
+return {LISTA,BOT,LARGO,CLAVE,propio,de,busca,registra,api:{M,camara,lado,teatro,preso,pieza,estela,golpazo,ir,POSE,FLOJO,fase:f=>fase(f),get H(){return H},get esc(){return esc_}},leer,guardados,anotar,iniciar,empezar,paso,golpe,despues,limpiar,apaga,toma,get g(){return G}};
 })();

@@ -27,7 +27,7 @@ function iniciar(e){ E=e; for(let i=0;i<NP;i++) L.push(nueva()); }
 const dentro=(x,z)=>{ const a=Luchador.enCancha(V(x,0,z),[0,0]); return isFinite(x+z)&&Math.abs(a[0])<95&&a[1]>-11&&a[1]<11.8; };
 /* cae en (x,z). tam: qué tanto cayó. lv: 1 si es lava */
 function pon(p,tam=1,lv=0){ if(!L.length||!dentro(p.x,p.z)) return; let l=L.find(q=>q.viva&&q.lv===lv&&q.t<5&&Math.hypot(q.x-p.x,q.z-p.z)<.75*q.tam); if(l){ l.tam=Math.min(1.45,l.tam+.28*tam); l.t=Math.min(l.t,1.2); return l; }
-  l=L.find(q=>!q.m.visible)||L.reduce((a,b)=>a.o<b.o?a:b); Object.assign(l,{viva:true,t:0,tam,lv,x:p.x,z:p.z,ty:0,h:0,o:++ord,r:.2,so:0}); const u=l.m.material.uniforms; u.s.value=Math.random()*40; u.lv.value=lv; u.A.value=1; l.m.visible=true; return l; }
+  l=L.find(q=>!q.m.visible)||L.reduce((a,b)=>a.o<b.o?a:b); Object.assign(l,{viva:true,t:0,tam,lv,x:p.x,z:p.z,ty:0,h:0,o:++ord,r:.2,so:0,hu:1}); const u=l.m.material.uniforms; u.s.value=Math.random()*40; u.lv.value=lv; u.A.value=1; l.m.visible=true; return l; }
 const radio=l=>l.tam*(.34+.62*(1-Math.exp(-l.t/1.5)));
 function malla(l){ const P=l.m.geometry.attributes.position,a=P.array,y0=Luchador.plano(l.x,l.z),hh=Roto.hondo(l.x,l.z),niv=y0-hh*.62; l.m.position.set(l.x,y0,l.z); for(let i=0;i<a.length;i+=3) a[i+1]=Math.max(Luchador.suelo(l.x+a[i],l.z+a[i+2])+.018,niv)-y0; P.needsUpdate=true; }
 const DURA=7.5; function paso(dt){ for(const l of L){ if(!l.viva) continue; l.t+=dt; const u=l.m.material.uniforms,A=1-suave(DURA*.5,DURA,l.t),r=l.r=radio(l); u.t.value+=dt*(.35+.65*A); u.R.value=r; u.A.value=A; u.q0.value=suave(0,.5,l.t);
@@ -35,7 +35,7 @@ const DURA=7.5; function paso(dt){ for(const l of L){ if(!l.viva) continue; l.t+
     if(l.tam>.55&&l.h<1&&l.t>.55){ l.h=1; Roto.hundir(l.x,l.z,.62*l.tam,.10,true); l.ty=0; } if(l.tam>.55&&l.h<2&&l.t>1.5){ l.h=2; Roto.hundir(l.x,l.z,.86*l.tam,.20,true); l.ty=0; if(!l.lv) Efectos.trozos(V(l.x,Luchador.suelo(l.x,l.z)+.15,l.z),V(0,2.2,0),5,[.05,.055,.04],Luchador.S); } if(l.tam>.55&&l.h<3&&l.t>2.8){ l.h=3; Roto.hundir(l.x,l.z,.98*l.tam,.30,true); l.ty=0; }
     if((l.ty-=dt)<0){ l.ty=.3; malla(l); }
     const pt=k=>{ const a=Math.random()*6.283,d=Math.sqrt(Math.random())*r*k,x=l.x+Math.cos(a)*d,z=l.z+Math.sin(a)*d; return V(x,Math.max(Luchador.suelo(x,z),Luchador.plano(l.x,l.z)-Roto.hondo(l.x,l.z)*.62)+.05,z); };
-    if(Math.random()<dt*(5+17*A)*l.tam){ const g=.10+.08*Math.random(); Efectos.humo(pt(.95),V(az(.25),.9+1.1*A,az(.25)),{tam:.20+.16*A,crece:1.1+.5*A,vida:1.5+.8*A,a:.13+.19*A,color:l.lv?[g,g*.96,g*.94]:Math.random()<.5?[.58,.74,.34]:[.72,.76,.66],sube:1.2,largo:true}); }
+    if(Math.random()<dt*(5+17*A)*l.tam*(l.hu||1)){ const g=.10+.08*Math.random(); Efectos.humo(pt(.95),V(az(.25),.9+1.1*A,az(.25)),{tam:.20+.16*A,crece:1.1+.5*A,vida:1.5+.8*A,a:.13+.19*A,color:l.lv?[g,g*.96,g*.94]:Math.random()<.5?[.58,.74,.34]:[.72,.76,.66],sube:1.2,largo:true}); }
     if(A>.25&&Math.random()<dt*16*A*l.tam){ const v=V(az(.8),1.3+Math.random()*1.9,az(.8)); if(l.lv) Mega.gota(pt(.8),v,.014+Math.random()*.03); else Danos.gota(pt(.8),v,'acido',.0095); }
     if((l.so-=dt)<0&&A>.1){ l.so=1.5; Sonido.toca('corroe',(l.lv?.35:.75)*A*Math.min(1,l.tam),l.lv?.6:.9+Math.random()*.25); }
     if(l.t>DURA){ l.viva=false; malla(l); } } }
