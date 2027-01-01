@@ -1,7 +1,7 @@
 'use strict';
 /* CARROS: cada carro con su robot, en 3D, y cuáles ya tienen video de transformación. Sale de galeria.js; el carro lo arma carrera/src/carro.js. */
 const VID={mustang:'video/trueno2.mp4'}; for(const m of 'avtr beetle charger chiron countach cyber delorean hummer skyline veneno'.split(' ')) VID[m]='video/'+m+'.mp4'; for(const m of ['combi','machito']) VID[m]='guia/videos/'+m+'.mp4';
-const NUEVOS={laferrari:'Podio',gt40:'Leyenda',huracan:'Tornado',bolide:'Mach',mini:'Rally',wrangler:'Sargento',g63:'Búnker',gt3:'Bóxer',supra:'Nitro',p1:'Filo',corvette:'Apolo',raptor:'Duna',huayra:'Titanio'},APARTE=['combi','machito'];
+const NUEVOS={laferrari:'Podio',gt40:'Leyenda',huracan:'Tornado',bolide:'Mach',mini:'Rally',wrangler:'Sargento',g63:'Búnker',gt3:'Bóxer',supra:'Nitro',p1:'Filo',corvette:'Apolo',raptor:'Duna',huayra:'Titanio',camaro:'Músculo'},APARTE=['combi','machito'];
 window.CARPETA=m=>NUEVOS[m]?'modelos/nuevos/':'modelos/robots/'; window.BASEC='../carrera/';
 const ROBOTS=Object.keys(AUTOS).map(m=>[m,NUEVOS[m]||AUTOS[m].robot,AUTOS[m].nom]),llano=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 (async()=>{
