@@ -2,7 +2,7 @@
 /* AMIGO: correr contra un amigo que está en otro lugar. Cada teléfono maneja su propio carro y le cuenta al otro dónde va, qué soltó y qué le pasó.
    El que crea la carrera (anfitrión, carro rojo) además maneja a los rivales; el amigo corre con el azul. */
 const Amigo=(()=>{
-const V3=THREE.Vector3,V=(x,y,z)=>new V3(x,y,z),VER=3,MAGIA=0x52524143,NF=14,$=s=>document.querySelector(s),lim=Pista.lim; let red=null,J=null;
+const V3=THREE.Vector3,V=(x,y,z)=>new V3(x,y,z),VER=4,MAGIA=0x52524143,NF=14,$=s=>document.querySelector(s),lim=Pista.lim; let red=null,J=null;
 const ang=a=>{ a=(a+Math.PI)%(2*Math.PI); if(a<0) a+=2*Math.PI; return a-Math.PI; };
 const T=()=>Red.ahora()+(red&&!red.anf?red.off||0:0); // el reloj del anfitrión, igual en los dos teléfonos
 const manda=o=>{ if(red&&red.corre) Red.seguro({...o,ron:red.ron}); };
@@ -20,6 +20,7 @@ Red.al.mensaje=o=>{ if(!red||!o||typeof o!=='object') return; red.oido=Red.ahora
   if(k==='p') Red.seguro({k:'q',t:o.t,h:Red.ahora()});
   else if(k==='q'){ const n=Red.ahora(),d=n-o.t; red.ms=red.ms?red.ms+(d-red.ms)*.2:d; red.mu.push([d,o.h+d/2-n]); if(red.mu.length>14) red.mu.shift(); const m=red.mu.slice().sort((a,b)=>a[0]-b[0])[0][1]; red.off=red.off===null||Math.abs(red.off-m)>150?m:red.off+(m-red.off)*.2; }
   else if(k==='carros') red.elC=true;
+  else if(k==='pista'&&!red.anf) red.pista=o.id;
   else if(k==='oc') red.oculto=!!o.v;
   else if(k==='mic'){ red.mic=!!o.v; pintaMic(); J.decir(o.v?'Tu amigo prendió el micrófono':'Tu amigo apagó el micrófono'); }
   else if(k==='adios') perdida('Tu amigo salió de la carrera');
@@ -34,7 +35,7 @@ function checa(){ if(!red||!red.anf||red.va||!(red.pYo||red.pEl)||!J.yo().fin||!
 function vamos(cod){ const anf=red.anf,m=Voz.on?'m':''; J.salida(J.gane(),`../pelea/#revancha=${anf?'h':'g'},${J.gane()?1:0},${anf?1:0},${cod}${m}`); const r=red; setTimeout(()=>{ if(red===r){ Voz.calla(); red=null; Red.cerrar(); } },1500); }
 let vuelve=null; function junto(t){ vuelve={anf:t[0]==='h',cod:t.slice(1,6),mic:t[6]==='m'}; history.replaceState(null,'',location.href.split('#')[0]); Sala.dice2('Esperando a tu amigo…'); Red.junta(vuelve.cod,vuelve.anf); }
 Red.al.rapido=b=>{ if(!red) return; if(Voz.es(b)){ Voz.llega(b); return; } red.oido=Red.ahora(); llega(b); };
-Red.al.abierto=anf=>{ red={anf,ron:0,off:anf?0:null,mu:[],ms:0,oido:Red.ahora(),tm:0,corre:false}; pulso(); setTimeout(pulso,120); setTimeout(pulso,260); Sala.junto(anf); { const r=red; cargaRed().then(()=>{ if(red===r){ r.yoC=true; Red.seguro({k:'carros'}); } }).catch(()=>{}); } if(vuelve){ const m=vuelve.mic; vuelve=null; if(m) micro(); } };
+Red.al.abierto=anf=>{ red={anf,ron:0,off:anf?0:null,mu:[],ms:0,oido:Red.ahora(),tm:0,corre:false}; pulso(); setTimeout(pulso,120); setTimeout(pulso,260); Sala.junto(anf); { const r=red; if(anf) Red.seguro({k:'pista',id:J.pista()}); cargaRed().then(async()=>{ if(anf) return; for(let i=0;i<80&&red===r&&!r.pista;i++) await new Promise(q=>setTimeout(q,100)); if(red===r&&r.pista) await J.ponPista(r.pista); }).then(()=>{ if(red===r){ r.yoC=true; Red.seguro({k:'carros'}); } }).catch(()=>{}); } if(vuelve){ const m=vuelve.mic; vuelve=null; if(m) micro(); } };
 Red.al.vuelve=()=>{ if(red) red.oido=Red.ahora(); }; Red.al.cerrado=()=>perdida('Se perdió la conexión con tu amigo');
 /* los carros de la carrera en línea son fijos: se traen al abrir la sala, y no se arranca hasta que los dos teléfonos los tengan */
 let CR=null; const cargaRed=()=>CR||(CR=Promise.all([Carro.cargarAuto('mustang',true),...['countach','charger','skyline','beetle'].map(m=>Carro.cargarAuto(m,false))]).catch(e=>{ CR=null; throw e; }));
