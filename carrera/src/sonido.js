@@ -15,7 +15,9 @@ let car=0,esp=0; const reloj=dt=>{ car*=Math.exp(-dt/.75); esp-=dt; }; const mon
 const pito=(f,d)=>{ if(!AC) return; const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(); o.frequency.value=f; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.22,t+.008); g.gain.setValueAtTime(.22,t+d*.7); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g).connect(sal); o.start(t); o.stop(t+d+.02); };
 // cuando el amigo habla, el juego suena más bajito para que se le entienda
 let bajo=false; const nivel=t=>{ if(sal) sal.gain.setTargetAtTime(mudo?0:bajo?.34:.85,AC.currentTime,t); };
+// un sonido que no viene en la lista: se baja cuando va a hacer falta
+async function trae(n){ if(B[n]) return; const f=n+'.mp3'; if(!crudo[f]) crudo[f]=fetch('sonidos/'+f).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null); const a=await crudo[f]; if(!a) return; for(let i=0;!AC&&i<600;i++) await new Promise(r=>setTimeout(r,200)); if(!AC||B[n]) return; try{ B[n]=await new Promise((r,x)=>AC.decodeAudioData(a.slice(0),r,x)); }catch(e){} }
 // un sonido largo que se puede bajar poco a poco (la transformación)
 const larga=(n,g=1)=>{ if(!AC||!B[n]) return null; const s=AC.createBufferSource(),q=AC.createGain(); s.buffer=B[n]; q.gain.value=g; s.connect(q).connect(sal); s.start(); return {baja(t){ const a=AC.currentTime; q.gain.setTargetAtTime(0,a,t/2); s.stop(a+t*3); }}; };
-const S={pedir,cambia,motor(m){ mio=m; pideMotor(m); cambia('bajo',m); cambia('alto',m); },larga,abrir,pon,toca,pito,monton,reloj,callar(v){ mudo=v; nivel(.02); },baja(v){ bajo=v; nivel(v?.05:.25); },get ctx(){return AC},dormir(v){ if(AC) v?AC.suspend():AC.resume(); },get mudo(){return mudo}}; return S;
+const S={pedir,cambia,motor(m){ mio=m; pideMotor(m); cambia('bajo',m); cambia('alto',m); },larga,trae,abrir,pon,toca,pito,monton,reloj,callar(v){ mudo=v; nivel(.02); },baja(v){ bajo=v; nivel(v?.05:.25); },get ctx(){return AC},dormir(v){ if(AC) v?AC.suspend():AC.resume(); },get mudo(){return mudo}}; return S;
 })();
